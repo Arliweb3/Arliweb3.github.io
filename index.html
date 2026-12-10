@@ -1,268 +1,1194 @@
 <!doctype html>
-<html lang="en" dir="ltr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
-<link rel="icon" href="data:,">
-<title>My Airdrop Projects — 6 Projects I'm Farming</title>
-<meta name="description" content="Short summaries and step-by-step to-do lists for the 6 airdrops I'm farming: Titan, Bullshot, DI, Dow, vAPI, Flop.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
-<style>
-:root{
-  --bg:#f5f6f2; --surface:#ffffff; --surface2:#eef1e9; --ink:#10160f; --muted:#55645a; --line:#dde2d6;
-  --accent:#047857; --accent-ink:#065f46; --accent-soft:#e2f3ea; --gold:#b45309; --gold-soft:#fdf0d3;
-  --shadow:0 1px 2px rgba(16,22,15,.05),0 10px 28px -18px rgba(16,22,15,.22);
-}
-@media (prefers-color-scheme: dark){
-  :root{ --bg:#0a0f0b; --surface:#121913; --surface2:#18231a; --ink:#edf5ef; --muted:#9db0a2; --line:#263228;
-  --accent:#34d399; --accent-ink:#6ee7b7; --accent-soft:#0e2b20; --gold:#fbbf24; --gold-soft:#2e2408;
-  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px -18px rgba(0,0,0,.7); }
-}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;font-family:Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;-webkit-font-smoothing:antialiased}
-h1,h2,h3{font-family:"Bricolage Grotesque",Manrope,sans-serif}
-.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
-a{color:var(--accent)}
-::selection{background:var(--accent);color:#fff}
-.wrap{max-width:780px;margin:0 auto;padding:0 20px}
-header{padding:48px 0 4px}
-header h1{font-size:42px;line-height:1.08;margin:0 0 10px;font-weight:800;letter-spacing:-.025em}
-@media(max-width:560px){header h1{font-size:32px}}
-header p{color:var(--muted);font-size:16px;margin:0;max-width:58ch;line-height:1.65}
-header p b{color:var(--ink)}
-.jump{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 6px;padding:0;list-style:none}
-.jump a{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;min-height:40px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font-size:13.5px;font-weight:700;text-decoration:none;box-shadow:var(--shadow)}
-.jump a:hover{border-color:var(--accent);color:var(--accent-ink)}
-.jump a .n{font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:700;color:var(--accent)}
+<html lang="en" dir="ltr" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#060a14" />
+    <title>Arli's Airdrop Hub</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap"
+    />
+    <link rel="stylesheet" href="hark.css" />
+    <link rel="stylesheet" href="hark-hero.css" />
+    <style>
+      html, :root[data-theme] { color-scheme: dark !important; }
+      :root {
+        --x-bg: #060a14;
+        --x-a: #22d3ee;
+        --x-b: #8b5cf6;
+        --x-grad: linear-gradient(120deg, var(--x-a), var(--x-b));
+        --x-text: #eef2ff;
+        --x-muted: #9ba7c4;
+        --x-line: rgb(255 255 255 / 0.08);
+        --x-line-2: rgb(255 255 255 / 0.16);
+        --x-glass: #10141e;
+        --x-s1: #0c1019;
+        --x-s2: #141924;
+        --x-s3: #181d28;
+        --x-green: #34d399;
+        --x-amber: #fbbf24;
+        --x-blue: #60a5fa;
+        --x-red: #f87171;
+        --x-head: "Space Grotesk", "Inter", sans-serif;
+        --x-ext: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 17L17 7M8 7h9v9'/%3E%3C/svg%3E");
+        --sans: "Inter", "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        --lh: 1.45;
+        --text-primary: var(--x-text);
+        --text-secondary: var(--x-muted);
+        --fill-primary: var(--x-text);
+        --text-primary-on: var(--x-bg);
+        --fill-primary-on: var(--x-bg);
+        --fill-tertiary: #12161f;
+        --stroke-primary: var(--x-line-2);
+        --stroke-secondary: var(--x-line);
+      }
+      body { background: var(--x-bg); color: var(--x-text); -webkit-font-smoothing: antialiased; }
+      body::before {
+        content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+        background:
+          radial-gradient(900px 520px at 0% -5%, rgb(34 211 238 / 0.13), transparent 65%),
+          radial-gradient(900px 600px at 100% 10%, rgb(139 92 246 / 0.16), transparent 65%),
+          radial-gradient(700px 500px at 50% 110%, rgb(139 92 246 / 0.08), transparent 70%);
+      }
+      ::selection { background: rgb(139 92 246 / 0.45); }
+      .x-stack { display: grid; gap: clamp(48px, 7vw, 88px); min-width: 0; }
 
-/* daily routine */
-.routine{background:var(--ink);color:var(--bg);border-radius:18px;padding:20px 22px;margin:22px 0 6px}
-.routine h2{margin:0 0 4px;font-size:18px;letter-spacing:-.01em}
-.routine p{margin:0 0 14px;font-size:13.5px;opacity:.75;line-height:1.5}
-.routine-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px}
-@media(max-width:560px){.routine-grid{grid-template-columns:1fr}}
-.routine-item{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45}
-.routine-item b{white-space:nowrap}
-.routine-item span{opacity:.82}
-.dot{flex:none;width:7px;height:7px;border-radius:50%;background:#34d399;margin-top:7px}
-.dot.weekly{background:#fbbf24}
+      /* nav */
+      .x-nav {
+        position: sticky; top: calc(env(safe-area-inset-top, 0px) + 10px); z-index: 30;
+        display: flex; align-items: center; gap: 8px; padding: 6px; min-width: 0;
+        border-radius: 999px; background: #0a0f1d;
+        -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5);
+        border: 1px solid var(--x-line); box-shadow: 0 12px 40px -12px rgb(0 0 0 / 0.7);
+      }
+      .x-brand { flex: none; display: inline-flex; align-items: center; gap: 9px; min-height: 40px; padding: 0 12px; font: 600 15px/1 var(--x-head); color: var(--x-text); text-decoration: none; }
+      .x-brand i { width: 11px; height: 11px; border-radius: 50%; background: var(--x-grad); box-shadow: 0 0 14px var(--x-a); }
+      .x-chips { display: flex; gap: 6px; min-width: 0; overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); padding-right: 24px; }
+      .x-chips::-webkit-scrollbar { display: none; }
+      .x-chip {
+        flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 14px;
+        border-radius: 999px; border: 1px solid var(--x-line); background: var(--x-glass);
+        color: var(--x-muted); font: 500 13px/1 var(--sans); text-decoration: none; white-space: nowrap;
+        transition: color 0.2s, background 0.2s, border-color 0.2s;
+      }
+      .x-chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--x-a)); }
+      .x-chip:hover, .x-chip.is-on { color: var(--x-text); border-color: color-mix(in srgb, var(--c, var(--x-a)) 55%, transparent); background: color-mix(in srgb, var(--c, var(--x-a)) 15%, #060a14); }
 
-main{padding-bottom:8px}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:24px 26px;margin:20px 0;scroll-margin-top:20px}
-@media(max-width:560px){.card{padding:20px 18px}}
-.card-head{display:flex;align-items:flex-start;gap:14px}
-.tile{flex:none;width:52px;height:52px;border-radius:15px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:19px}
-.tile-wrap{position:relative;flex:none;width:52px;height:52px;border-radius:50%;overflow:hidden}
-.tile-wrap .tile{position:absolute;inset:0}
-.avatar{position:absolute;inset:0;display:block;width:52px;height:52px;border-radius:50%;object-fit:cover;border:1px solid var(--line);background:var(--surface2)}
-.card h2{margin:0;font-size:24px;line-height:1.15;letter-spacing:-.015em}
-.card h2 + p{margin:2px 0 0;color:var(--muted);font-size:13.5px;line-height:1.5}
-.freq{flex:none;font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:5px 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent-ink)}
-.freq.weekly{background:var(--gold-soft);color:var(--gold)}
-.links{margin-left:auto;flex:none;display:flex;gap:8px;flex-wrap:wrap}
-.x-link{flex:none;display:inline-flex;align-items:center;gap:7px;padding:8px 13px;min-height:40px;border-radius:999px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:800;font-size:13.5px}
-.x-link:hover{background:var(--accent);color:#fff}
-.x-link svg{width:14px;height:14px;fill:currentColor;flex:none}
-.site-link{flex:none;display:inline-flex;align-items:center;gap:6px;padding:8px 13px;min-height:40px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none;font-weight:800;font-size:13.5px}
-.site-link:hover{border-color:var(--accent);color:var(--accent-ink)}
-.site-link svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-@media(max-width:620px){.links{margin-left:0}.card-head{flex-wrap:wrap}.freq{margin-left:auto}}
-.summary{margin:16px 0 0;font-size:15px;line-height:1.6;color:var(--ink);background:var(--surface2);border-radius:12px;padding:12px 14px}
-.summary b{color:var(--accent-ink)}
-.card h3{margin:20px 0 6px;font-size:11.5px;font-family:"JetBrains Mono",monospace;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--accent-ink);display:flex;align-items:center;gap:10px}
-.card h3::after{content:"";flex:1;height:1px;background:var(--line)}
-ol.steps,ul.check{margin:0;padding:0;list-style:none}
-ol.steps{counter-reset:step}
-ol.steps li{counter-increment:step;position:relative;padding:6px 0 6px 36px;font-size:14.5px;line-height:1.55;border-bottom:1px dashed var(--line)}
-ol.steps li:last-child{border-bottom:none}
-ol.steps li::before{content:counter(step,decimal-leading-zero);position:absolute;left:0;top:7px;font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:700;color:var(--accent-ink);background:var(--accent-soft);border-radius:6px;padding:2px 6px}
-ul.check li{position:relative;padding:5px 0 5px 28px;font-size:14.5px;line-height:1.55;border-bottom:1px dashed var(--line)}
-ul.check li:last-child{border-bottom:none}
-ul.check li::before{content:"";position:absolute;left:0;top:7px;width:18px;height:18px;border-radius:5px;background:var(--accent);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");background-size:10px;background-position:center;background-repeat:no-repeat}
-.tip{margin-top:16px;font-size:13.5px;line-height:1.6;color:var(--muted)}
-.tip b{color:var(--gold)}
-footer{padding:18px 0 48px}
-.note{border:1px solid var(--line);border-radius:14px;padding:16px 18px;font-size:14px;line-height:1.65;color:var(--muted);background:var(--surface)}
-.note b{color:var(--ink)}
-.foot-line{margin-top:16px;text-align:center;font-size:12.5px;color:var(--muted)}
-</style>
-</head>
-<body>
-<div class="wrap">
+      /* hero */
+      .x-hero {
+        position: relative; isolation: isolate; overflow: hidden; display: grid; align-content: end; gap: 28px;
+        min-height: clamp(520px, 72vh, 640px); padding: clamp(22px, 4.5vw, 52px);
+        border-radius: 28px; border: 1px solid var(--x-line);
+        box-shadow: 0 30px 80px -30px rgb(139 92 246 / 0.45);
+      }
+      .x-hero > img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+      .x-hero::before {
+        content: ""; position: absolute; inset: 0; z-index: -1;
+        background:
+          linear-gradient(180deg, rgb(6 10 20 / 0.2) 0%, rgb(6 10 20 / 0.62) 42%, rgb(6 10 20 / 0.97) 100%),
+          linear-gradient(90deg, rgb(6 10 20 / 0.75), rgb(6 10 20 / 0) 75%);
+      }
+      .x-eyebrow { display: inline-flex; align-items: center; gap: 8px; margin: 0; font: 600 12px/1.2 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--x-a); }
+      .x-hero h1 { margin: 14px 0 14px; font: 700 clamp(40px, 8vw, 76px)/1 var(--x-head); letter-spacing: -0.035em; }
+      .x-grad-text { color: var(--x-a); background: var(--x-grad); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+      .x-lede { margin: 0; max-width: 54ch; font: 400 clamp(16px, 1.9vw, 19px)/1.55 var(--sans); color: #cfd7ea; }
+      .x-date { display: inline-flex; align-items: center; gap: 8px; margin-top: 18px; padding: 8px 14px; border-radius: 999px; background: var(--x-s3); border: 1px solid var(--x-line); font: 500 13px/1 var(--sans); color: var(--x-text); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+      .x-date::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--x-green); box-shadow: 0 0 10px var(--x-green); }
+      .x-hero-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; justify-content: space-between; }
+      .x-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; flex: 1 1 360px; max-width: 520px; }
+      .x-kpi { padding: 14px 16px; border-radius: 18px; background: var(--x-s2); border: 1px solid var(--x-line); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+      .x-kpi b { display: block; font: 600 clamp(24px, 3.4vw, 32px)/1 var(--x-head); }
+      .x-kpi span { display: block; margin-top: 6px; font: 400 12px/1.3 var(--sans); color: var(--x-muted); }
+      .x-next { flex: 1 1 300px; max-width: 400px; display: grid; gap: 12px; padding: 18px; border-radius: 20px; background: #0a0f1d; border: 1px solid var(--x-line-2); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+      .x-next p { margin: 0; font: 400 14px/1.5 var(--sans); color: #cfd7ea; }
+      .x-next strong { display: block; color: var(--x-text); font: 600 16px/1.3 var(--x-head); margin-bottom: 4px; }
+      .x-next .x-row { display: flex; flex-wrap: wrap; gap: 8px; }
+      .x-cta.btn[data-hark-action] { background-color: var(--x-a); background-image: linear-gradient(120deg, var(--x-a), #a78bfa); color: var(--x-bg); font: 600 15px/1 var(--sans); box-shadow: 0 8px 30px -8px rgb(139 92 246 / 0.8); }
+      .x-cta.btn[data-hark-action]:hover { box-shadow: 0 10px 36px -6px rgb(34 211 238 / 0.7); transform: translateY(-1px); }
+      .x-cta.btn[data-hark-action][data-hark-state="sent"] { background: var(--x-s3); color: var(--x-text); box-shadow: none; }
 
-<header>
-<h1>My airdrop projects</h1>
-<p><b>Short version only.</b> For each project: a 1-line summary, what to do step by step, and what you need to be eligible.</p>
-<nav aria-label="Jump to a project">
-<ul class="jump">
-<li><a href="#titan"><span class="n">01</span>Titan</a></li>
-<li><a href="#bullshot"><span class="n">02</span>Bullshot</a></li>
-<li><a href="#di"><span class="n">03</span>DI</a></li>
-<li><a href="#dow"><span class="n">04</span>Dow</a></li>
-<li><a href="#vapi"><span class="n">05</span>vAPI</a></li>
-<li><a href="#flop"><span class="n">06</span>Flop</a></li>
-</ul>
-</nav>
+      /* section heads */
+      .x-sec { display: grid; gap: 22px; min-width: 0; scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 84px); }
+      .x-head h2 { margin: 10px 0 0; max-width: 32ch; font: 600 clamp(24px, 3.6vw, 36px)/1.15 var(--x-head); letter-spacing: -0.02em; }
+      .x-sub { margin: 10px 0 0; max-width: 64ch; font: 400 15px/1.55 var(--sans); color: var(--x-muted); }
 
-<section class="routine" aria-label="Daily routine">
-<h2>Daily routine — at a glance</h2>
-<p>Green = every day · Yellow = every week. Do the dailies first, they protect your streaks.</p>
-<div class="routine-grid">
-<div class="routine-item"><span class="dot"></span><div><b>DI</b> <span>— check-in</span></div></div>
-<div class="routine-item"><span class="dot"></span><div><b>Bullshot</b> <span>— check-in</span></div></div>
-<div class="routine-item"><span class="dot"></span><div><b>vAPI</b> <span>— check-in + quests</span></div></div>
-<div class="routine-item"><span class="dot weekly"></span><div><b>Titan</b> <span>— a few testnet trades</span></div></div>
-<div class="routine-item"><span class="dot weekly"></span><div><b>Dow</b> <span>— swap / keep liquidity</span></div></div>
-<div class="routine-item"><span class="dot weekly"></span><div><b>Flop</b> <span>— faucet + stay active in your role</span></div></div>
-</div>
-</section>
-</header>
+      /* glass cards */
+      .x-card {
+        position: relative; min-width: 0; padding: clamp(18px, 3.2vw, 34px); border-radius: 26px;
+        background-color: #090d17;
+        background-image: linear-gradient(180deg, rgb(255 255 255 / 0.04), rgb(255 255 255 / 0));
+        border: 1px solid var(--x-line);
+        -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+        box-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.06);
+      }
+      .x-glow { box-shadow: 0 0 0 1px rgb(34 211 238 / 0.18), 0 30px 80px -30px rgb(139 92 246 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.08); }
 
-<main>
+      /* today */
+      .x-today-top { display: flex; flex-wrap: wrap; gap: 18px; align-items: end; justify-content: space-between; margin-bottom: 20px; }
+      .x-today-top h2 { margin: 8px 0 0; font: 600 clamp(26px, 3.6vw, 36px)/1.1 var(--x-head); letter-spacing: -0.02em; }
+      .x-meter { flex: 1 1 240px; max-width: 340px; display: grid; gap: 10px; }
+      .x-meter-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+      .x-meter-row b { font: 600 30px/1 var(--x-head); }
+      .x-meter-row b span { font-size: 16px; color: var(--x-muted); }
+      .x-meter-row em { font: 500 13px/1 var(--sans); font-style: normal; color: var(--x-muted); }
+      .x-bar { height: 8px; border-radius: 99px; background: rgb(255 255 255 / 0.08); overflow: hidden; }
+      .x-bar i { display: block; height: 100%; width: var(--p, 0%); border-radius: inherit; background: var(--x-grad); box-shadow: 0 0 18px rgb(34 211 238 / 0.7); transition: width 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
+      .x-reset-times { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+      .x-ghost { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--x-line-2); background: transparent; color: var(--x-muted); font: 500 13px/1 var(--sans); cursor: pointer; transition: color 0.2s, border-color 0.2s; }
+      .x-ghost:hover { color: var(--x-text); border-color: var(--x-a); }
 
-<!-- 01 Titan -->
-<article class="card" id="titan">
-<div class="card-head"><span class="tile-wrap"><span class="tile">Ti</span><img class="avatar" src="data:image/jpeg;base64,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FUez4Ddd800dk24TlAv0lXN4TRJQkjDyM+zyY4IpVkWCaSj69aWAZquU57SOgM3pOZOtOQFiUMoISm42SCkDcrdaMFi46fnN5THLvlTZismxwbeA3zfwHJwdubMBIYqStqVUehxMQU03KSrglIwmzwwpVNK3rBrCqSnO2djGPU0Vl4Dc83EHhNiWMJlcwOnvZ3LWKhtlNmbE2+COYuz3woRajB21FvgIh9RqGOvBSPA2WZDAljQ80dN4oWdpawm3NibMox64zp9JRU39o8BSVU1MSckSrCGWXOjcu81f5EA55FITo1mUZXJUsytqs9UXvMkyiW8JszYm1KEo/vpRhvKLxE7Odern4EaEplWVrTDrVMZUz1LKp10lfQndLOZ5s6Bh0dR0hl+Us4Q9IAlaqkpzBhWetPPDeWELXnsBsRatXwMUbTe6SGVI0HZlaxsxF0yhnCLqjOnGLkeolPRgBB25LLYYpoObMNTe1DzfKMsTiV8HFs1Cam91gJDYsUtGE3MZasGlEW6V0jEtND7sXyWAwPC/NUJlIs5vZKJTLvekr5f+p6Hy8M6Nny8RHteVDN6Er8DztA5XySMzHZHk4Ph4BB1XzcCO8DxtQuN82f/aAAwDAQACAAMAAAAQk88888888888888888888888Y888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888J88888888us088888888888+J6j888888uIpUS088888884aKMZW888888oRTd3u588888wPCZP30888888s8Pw/BU1884DqHHJVFc888888sGK6kb4ry8phBjDrayc88888888PF/yzro6MoFHzx288888888888slXC9Jpoii0cc88888888888888FJqBZQ3LX8888888888888888G0LDh5jpWe888888888888888zuFogb3hF2888888888888888xzhGlLz8X2888888888888888LIKurJSCjc888888888888888u11aC25yV888888888888888888vkURR88888888888888888888888888888888888888888888888888888888888888888888888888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" alt="Titan Exchange X profile picture" width="52" height="52" loading="lazy" onerror="this.style.display='none'"></span><div><h2>Testnet Titan</h2><p>Titan Exchange — perps DEX on Canton</p></div><span class="freq weekly">Weekly</span>
-<div class="links"><a class="site-link" href="https://titanx.cc/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>Site</a><a class="site-link" href="https://testnet.titanx.cc/" target="_blank" rel="noopener noreferrer">Testnet</a>
-<a class="x-link" href="https://x.com/TitanExchange_" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231 5.451-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117l11.966 15.644Z"/></svg>@TitanExchange_</a></div></div>
-<p class="summary"><b>Summary:</b> Privacy perps DEX on Canton. Testnet points are counted <b>weekly</b> for trading.</p>
-<h3>What to do</h3>
-<ol class="steps">
-<li>Open <span class="mono">testnet.titanx.cc</span> → connect wallet.</li>
-<li>First trade = <b>250 pts bonus</b>.</li>
-<li>Trade a little every week — vary pairs &amp; sizes.</li>
-<li>Report bugs if you find them.</li>
-</ol>
-<h3>Must have to be eligible</h3>
-<ul class="check">
-<li>First trade done</li>
-<li>Points in multiple weeks</li>
-<li>Realistic trades (no wash trading)</li>
-<li>Same wallet throughout</li>
-</ul>
-</article>
+      /* tasks */
+      .x-tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+      .x-task {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px;
+        border-radius: 16px; background: var(--x-s1); border: 1px solid var(--x-line);
+        transition: background 0.2s, border-color 0.2s, opacity 0.2s, transform 0.2s;
+      }
+      .x-task:hover { background: #11151f; border-color: var(--x-line-2); }
+      .x-task label { position: relative; flex: 1 1 260px; display: flex; align-items: center; gap: 14px; min-height: 44px; cursor: pointer; }
+      .x-task input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+      .x-box { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 8px; border: 1.5px solid var(--x-line-2); background: rgb(255 255 255 / 0.04); transition: background 0.2s, border-color 0.2s, box-shadow 0.2s, transform 0.15s; }
+      .x-box::after { content: ""; width: 6px; height: 11px; border: solid var(--x-bg); border-width: 0 2.5px 2.5px 0; transform: translateY(-1px) rotate(45deg) scale(0); transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1); }
+      .x-task label:hover .x-box { border-color: var(--x-a); }
+      .x-task input:checked + .x-box { background: var(--x-grad); border-color: transparent; box-shadow: 0 0 16px rgb(34 211 238 / 0.55); }
+      .x-task input:checked + .x-box::after { transform: translateY(-1px) rotate(45deg) scale(1); }
+      .x-task input:active + .x-box { transform: scale(0.9); }
+      .x-task input:focus-visible + .x-box { outline: 2px solid var(--x-a); outline-offset: 3px; }
+      .x-t { font: 500 15px/1.4 var(--sans); color: var(--x-text); }
+      .x-t small { display: block; margin-top: 2px; font: 400 13px/1.45 var(--sans); color: var(--x-muted); }
+      .x-task.is-done { opacity: 0.62; }
+      .x-task.is-done .x-t { text-decoration: line-through; text-decoration-color: rgb(255 255 255 / 0.35); }
+      .x-task .x-side { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+      .x-tag { display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px; border-radius: 999px; font: 600 12px/1 var(--sans); color: var(--x-muted); background: var(--x-s2); border: 1px solid var(--x-line); white-space: nowrap; }
+      .x-tag--hot { color: var(--x-a); background: color-mix(in srgb, var(--x-a) 10%, #060a14); border-color: rgb(34 211 238 / 0.35); }
+      .x-tag--warn { color: var(--x-amber); background: color-mix(in srgb, var(--x-amber) 10%, #060a14); border-color: rgb(251 191 36 / 0.3); }
+      .x-mini { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--x-line); background: var(--x-glass); color: #cfd7ea; font: 500 13px/1 var(--sans); text-decoration: none; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; transition: border-color 0.2s, color 0.2s, background 0.2s; }
+      .x-mini::after, .x-pill::after { content: ""; flex: none; width: 11px; height: 11px; background: currentColor; -webkit-mask: var(--x-ext) center / contain no-repeat; mask: var(--x-ext) center / contain no-repeat; opacity: 0.75; }
+      .x-mini:hover { color: var(--x-text); border-color: color-mix(in srgb, var(--c, var(--x-a)) 60%, transparent); background: color-mix(in srgb, var(--c, var(--x-a)) 12%, #060a14); }
+      .x-group { margin: 26px 0 10px; font: 600 12px/1 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--x-muted); }
+      .x-group:first-child { margin-top: 0; }
 
-<!-- 02 Bullshot -->
-<article class="card" id="bullshot">
-<div class="card-head"><span class="tile-wrap"><span class="tile">Bu</span><img class="avatar" src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gKgSUNDX1BST0ZJTEUAAQEAAAKQbGNtcwQwAABtbnRyUkdCIFhZWiAAAAAAAAAAAAAAAABhY3NwQVBQTAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA9tYAAQAAAADTLWxjbXMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAtkZXNjAAABCAAAADhjcHJ0AAABQAAAAE53dHB0AAABkAAAABRjaGFkAAABpAAAACxyWFlaAAAB0AAAABRiWFlaAAAB5AAAABRnWFlaAAAB+AAAABRyVFJDAAACDAAAACBnVFJDAAACLAAAACBiVFJDAAACTAAAACBjaHJtAAACbAAAACRtbHVjAAAAAAAAAAEAAAAMZW5VUwAAABwAAAAcAHMAUgBHAEIAIABiAHUAaQBsAHQALQBpAG4AAG1sdWMAAAAAAAAAAQAAAAxlblVTAAAAMgAAABwATgBvACAAYwBvAHAAeQByAGkAZwBoAHQALAAgAHUAcwBlACAAZgByAGUAZQBsAHkAAAAAWFlaIAAAAAAAAPbWAAEAAAAA0y1zZjMyAAAAAAABDEoAAAXj///zKgAAB5sAAP2H///7ov///aMAAAPYAADAlFhZWiAAAAAAAABvlAAAOO4AAAOQWFlaIAAAAAAAACSdAAAPgwAAtr5YWVogAAAAAAAAYqUAALeQAAAY3nBhcmEAAAAAAAMAAAACZmYAAPKnAAANWQAAE9AAAApbcGFyYQAAAAAAAwAAAAJmZgAA8qcAAA1ZAAAT0AAACltwYXJhAAAAAAADAAAAAmZmAADypwAADVkAABPQAAAKW2Nocm0AAAAAAAMAAAAAo9cAAFR7AABMzQAAmZoAACZmAAAPXP/bAEMABQMEBAQDBQQEBAUFBQYHDAgHBwcHDwsLCQwRDxISEQ8RERMWHBcTFBoVEREYIRgaHR0fHx8TFyIkIh4kHB4fHv/bAEMBBQUFBwYHDggIDh4UERQeHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHv/CABEIAZABkAMBIgACEQEDEQH/xAAcAAEAAgIDAQAAAAAAAAAAAAAAAQcCBgQFCAP/xAAWAQEBAQAAAAAAAAAAAAAAAAAAAQL/2gAMAwEAAhADEAAAAbhGKAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMDi8mkIq9GOUAAAAAAAAAAAAAAAAAAAAAAAVFod6UVqW/vdK3VKEAAAAAAAAAAAAAAAAAAAAAIV5XEqDLHUsO69C33NCAAADj1HVyOj7yAAAAAAAAAAAAAAAENMrqKi+Vv2aXwODexsv0M0AAAD40D6EqGuovXzB6IO3EAAAAAAAAAAAAADAx81WtSWpsNj9N06/W9dA3+AgAAABoW9VRVdXXSl1WbqM0AAAAAAAAAAAAB03c6pVXaX3+v2Wdp+8bAvVWh5mtKLHxp7QD019vKvJPUag97LBcTlRMdDW1bVT+Kp9DU/fESIAAAAAAAAAAAAAdH3kFAad6RqXU4F1+bbZO01q5uJLQeu37pVlbZY5VMxJ9+TwJMpiYy5vdXCsd0ZAAAAAAAAAAAAAAAfDS976+vP+v21WFm22Z57k9MU/o+RMxNZTHNOJIZWZWexS+gZicgAAAAAAAAAAAAAABpJtNSaN12p9MY2Wp1u6cYpzHY9cqZjKJ2nVpNr1fHInKJW3bF8v2HFuuHzIAAAAAAAAAAAAAQ1mtfpf6fCwKmy61mLQrrhyTMTU5RMTljlUzGUszGROUScm26dsEtsZAAAAAAAAAAADiHw857DpWoFJiRMSJiSZjImYkymJJyxylymMicokm2dJvCOSIAAAAAAAAAAAaLvWFU1WvqKgrNaFJiRITMSMokymJjKYmp5ew3TLTXNuP6RWG0bQMciAAAAAAAAAAAAAPhru0dbXmf4XDUFkTE0JEpGUZLMxlI7bqrTLK5JmgAAAAAAAAAAAAAAAMchrddXJqNUEsWv7PnMTTKMhKSZSLopi2ossZoAAAAAAAAAAAAAAAADDMadqVvdNXn/AKu7dWsryefwVmU2Moyidi17JfT2VXWhEiAAAAAAAAAAAAAAAAAAMOo7oadrNrcWqL6L0Fw0oGbr4dVFla3GWtN87fvI2TlcbkwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB//EACoQAAEEAgAFBQABBQAAAAAAAAQBAgMFAAYSFDBAUBAREyAhJBU0NYCQ/9oACAEBAAEFAv8AaQkocZrHNe3x7/dWW3H89BbyVxTVRyeP2cZf6rZM+MjTDeYrfHni8wZazNIP0R6pZeP2+4SOPNEYq2njtkvUFavE92aUH8Fb0SZUggOvjJ30p7bALwC/ibNefBkbZSJ7YaOrHowHWFhG1rGdGZiSRMj/AHWDuUsfAbRaIAK9znO1OviCEOIeadrValeB0/g/nplPPzNb3z3NYy3NcfYUAfOWGyFfHU6YDzNj1DGIODmnP4qjvXu4W7Qf7VWayxIKfYplfBozEbUdN37m4no+TNNbw1He3EnxhX0vGLgi8Op2DuOLQy2rB6e6JnzQ4iov2X8y8vox2OVXOylg5as73aF9qw93EPmrsYdRzVIihfyqs4DaxXx2+0TPeQSQQ7IppYlE2GygwDaBJcHIgIZhlvXi5cbDKWiqqrmuBKbY99ewrPVqDNLDmsn8hZniPlScJj2kUA7sJpTIkVFav0ikkic8sqRvqIPKVPTgR14nfoGxr9qrOVKzVL1vCvsqPGhdhYczF2IQVB+hV0hhq1dcPXxeAmZxNOVHtsq18C5T7GUEgmw1ZCPsAFZZFiQRffTGhzeELFjIbaSx17y5WTTfdRSUZ668Tytr4IsmASG52iaZXOc92SV3Jg4xjnr9Ky3eNHaFgFQeus3aSt8BebBACh5pJ03prsMclgZVyWJpQsA4h1jGsfRTKbYnw4KTAVH3i/ibPcKPG9yvd66dMKGLZ7W92FEzlSdQeaWCTV7Mg7vNgso64QiaQibtNJ/ve6sC4gxbQ6awM7XSh1YN3JM8UDNssnml9rUVJB8g0MY8Hc7JXzky3FJ8dd2A8ExEkdCV7R0ceD69A7BaOvhxERE7pycScCe2xVy15/WoKaSxeIGOLCkcaeAkTLkJlgFPFJBN1KoNxxw0MY8Pgp28GbJWIZGqKi9PRIE8I5EchTFide1iT4qey9LR/wDF+EkY2RpkD4Fta5pOSMfG/o6LMnweFe1r2nAOjwsWEppoEwvR18zkbJFRU8MWBHLkw8kSmU0UuFBkCr99XuURvh3NRyTAtXJR3sQmnEmwikJZkw88P2pL6QbBp4SI/EPHifjwcUOVMkrIn46kCXFoAcWjGyOihwekEbkEEUDf+A//xAAUEQEAAAAAAAAAAAAAAAAAAACQ/9oACAEDAQE/ARx//8QAGxEAAgIDAQAAAAAAAAAAAAAAARFAcAAgUDD/2gAIAQIBAT8BocdkwB4mGsWpgmUo6oI9B0X/AP/EAEMQAAIBAgIFCAYFCgcAAAAAAAECAwARBBIhIjFBURATIzBAUGFxIDJCUmKBFDORobEFJFNyc4KSosHRNEOAkLLh8P/aAAgBAQAGPwL/AFSXnlVPOgyMGU7CO8CFNjbQaYzsWfYb19HmYthid/s+NAg3B7w0e2uagvwijA514Db5d4ZzoVF0mpZE9S9l8qlTc0feDfk7DNrt9aw3eHJI+5Y+7zh8K15ztPuUSbknSeQzsNac3+XVPMwJCC5tRMJ5lF0gCll9saHHj3Dc0cNhj0u/4aCKGkkc/bSYPQ2KcZpm90blFJDpybXPhQRBZVFgOqeM7GFqZbeFKpPRy6rdw5FP5xJ6g4eNFmNydpo/lLFeuVut/ZWpJyNaRtAoZh00ml/7dZKOEh/HkgmO0rp7e0jmyILk1LiW2MdUcBSqw6NNd/KpFX2rJXPuLpBp+e7rcXjG2m+XzPJb3XI7cWNSoh9fV5J8UfWlfIPIVEvxmmfe0hv1luNLgITqx6X8+S/vOe3E8TalX4/6HkiI/Tmh4NUuDJ1gc6+XoW51P4q0Eem0WFOaY+1uWizG5O08kER25bnt1/jFfvA8k+Cb1o5M1PC2gsNB4UGBySIdB3GgMWjRSb7C4ox4AZE987TV55pJP1jyXildD8JtWmXnV4OKC4lGhbjtFZ4JVkHgeS0mIUt7q6TXNYdeaj4naaudJ5FuOjj1m7fMg22uKbRu5FdzaN9V6zwt8qyYmLN51eGV4/A6RV1Cyj4TWVgQfRzROyHiDWV8TMw4Fz6CwwrmY0Il0sdLtxPcB4UcTEOhk/lPIuBxjWtojc/hWnTXqW8q1DmWrl/zobhw8epDZeai99qyQrrH1mO09w6NtNDMtwdBBovFd4vvHIIphz8I4nSK+v5o8H0UfzyC37QU8GHP0idxZ5tw8uodZIUM6aQx4dya2htxrJM4LcFoukQjHAdRnMEmU78voQuTZScrfPuMy4iQIvjRiwHRR+/7RosxLE7SeRcVjdDSfVQ7z4nksqkn0eZlGeMbOIrMiSjEX9YqLeguDxTWkGhGPtdwmOG0s/3CudxEhY7vDlEkozJFrW4ndX0zHakCLZEvtrPKy4OLdkGsafDYGHmYW9Zjpd/M9WIcbeRNz7xWeCVXHh225rmYjZm+0/8AVZmNz6GJxWLdVGYBb7f/AGmimBiyj332/ZXOYiVpG8etzwyMjcQalixBBKAEHtmdrGRvq04000rZnY3J9G3YJv2fa3xE51F+/wAKbETb9g90dmlxB9s2Hy7VmlcKKEa3GHT1Bx8ezA5SkO9zSwxCyqLDtUUsLaDqt4Vz0d2kj0t5dh5uCNpG4AVeaSOLwvc1pndv1UrWE3zNX5gMfi01YCw7XarEedFVHQvpT+3X53umHG1uPlXNQxhV/GvUX7O4M1NA2htqHgaaKVcrqbEdbHhxvOk8BSwxLlRRYdx+Fc/COnX+YVY6D1mIxJGnQg7ksa8Nxo4jDjpfaX3qserk/a/07lysNFcV3GjLHqy/8qKOpVh1WIg3hs3c2VhcUXi1k4cKtINO5htFXIzR+8OpSRjqNqv5VcbO5yyaj/jWWRf7Gs0B5p+Hs10sZA97d1C4LFNb9G5/DuizC4q8Ry+FEOmr91XCmJvhro2WUfYa6WJ18x6QgxV5Idx3rXOQyK6+HdPq28q1H+2tl66TCKf3a0wFfma/zP4q1Y5jX+Hb5mtbDp89NZYo1QeAt/sEf//EACwQAQACAAQEBQQDAQEAAAAAAAEAESExQVEQYXGBIDBAUKGRscHR4fDxgJD/2gAIAQEAAT8h/wCpCR9ytBaBaLH3AXI0bDMEKWz8QlVN1MhBLAsTX3ADTgX4fiXhnjRrhzHfl+fcKOqhTIzYp991GBLW5v6J7etEsoYWkcFC8XfdPblAtyh7hUOQ/cSVbI4rz4NV1R05fnyksFLNROdjiNbsItGANPYSESglPEWbZ+5SCOGamENob/oM3tCSUtbSRekA0PKzGW+5HsYqaRKjq2L0fYHCEhodHviN32jisA6ncpZ9WJ+beZWxAc8J9tuzzDIsPuUaUmDFcWU6zB9ecNhGlS7DANo5EC/g6g07uEv3WErZ/gYD0UY9X5qnGn4k+/Bhf9R9cGWAiVpY+vP4HhlfFO5LWYKPY/lhyM2dAPMFO1DmXXmuk7cFs6r1zHZhC2l4XgddR8zX37j+IF4rm6z4uYQiDYXakzYdHxICrQQmZ6Mwb9YuF1o4rwUVRI83F9c1XSFkOZ9wfngjGAJrT/jHrMAdWjMQVoeR+SBShiuYKg8Kr6RpFTR3XhzsEsPgRbr5zgmpof7zno26KBa0S9EP6xHL9VIokUzWExzWF05HrwNs1umMqPHiDeZNOcOuH0h17QAbHF0vSYNjY5dJYrNn+aLiTrfRj0CaRKTgZcCc/GoY8Uc0BhDg/f4fNlLfr0BxKYb6HA5Rrje2vo8CFcxsK3QUgB3mmnvghluXPUlD2cYq6uA4HA42apmOnI1mLR7CJR8py4K9MD+Y/bweVhAwPkwBfIv3ZSy8F/TGYnoi5mZu6+Qs6dZd/wAIYZex4eUZOZE9eWJa9tIh78A4EIcBVGWXUnWaw4Hjs1y9jHF+qz5G8EByr/BtGLlaLXhir5e+wHLhRchUDIM2EOIROcj/AKyrmjAEbNMOBKLQssmzz9h0vhV/ViDRtpyBxoVrJvaf3aEHoW0deNZEQXfkzowgWa/6Zyh4iHDA2YMLIHAPm3hznmy6+tQiUGbMMeYBkbu3yY9sHgtmdsxBWjslK/XuyH7Lq8unA4HgM4QhCDiLZRwLwlL19Ytyl3+7yI1u6HhtrE0aeA4HgIQ4kvfpS/r6uj4eWr0EZbHBfhoB5pDieAgD1X0/9eqV79/qK+Le61XPTzDgcSEOBCtYYTTlvMATx6rRJCvYwlTuVq8o8BwJ10YpQc1vgEsUvsB+WMFk6H4jJXdV+cJCDIPViq1iiMjgIiDN+WvZ5pwxLLzOWCWqVfdvELLN4MCj19GDvK4QyMnWWQ8k8DFoXfWIBiiD2NFZny5SlEPL4usZAg0jp5Jx0QLPy/j2RSVjMSWuGCfmD5dYiAiZj5BwIC7m+z2VDeUvOKwwY6u3Vzme2AfJIxLgickr8ezIBLmMqm5jqjJPQDTtosO+3A4nA4HTn1hrACCixPZ8NfwQqwLhlcLs3eL9TOnaBiu/hIQlOYYI+XtCUiaJLaw3ZS6EsGy1LpS1y/SLrpWvsMX7rgfWEIQhNto/rWQWparL2nPit8EJx7AmlByZdKW5j+IljHIpVuj0g7hfV/Udm/VjQznIih/+BD//2gAMAwEAAgADAAAAEAwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww/gwwwwwwwwwwwwwwwwwwwwwwwzSQwwwwwwwwwwwwwwwwwwwwwxXAQwwwxQwwwwwwwwwwwwwwwydy4wwww8hgwwwwwwwwwwwwww31IAwwww2rQwwwwwwwwwwwwwxy0JnqiCzdNgwwwwwwwwwwwww1+YfLaFHHBAwwwwwwwwwwwwwww1T621FNPKwwwwwwwwwwwwwwww7QL6GBKJCgwwwwwwwwwwwwwyWxE2gICEnpMAwwwwwwwwwwww8wIKLOFBLFJLgwwwwwwwwwww15QINAJBACJMYwwwwwwwwwwwww7OiHOOGJ4wwwwwwwwwwwwwwwww3ojKHEKQwwwwwwwwwwwwwwwwwwwIXALALwwwwwwwwwwwwwwwwwww8yN2dAowwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww//xAAdEQACAgMAAwAAAAAAAAAAAAABEQBAECAwMWBw/9oACAEDAQE/EPbnZMFc4FZzzANjAaBwNjBQOAY448PAoGAxRaqkY46xOFs6BOBHVJ5jseCii7ncWRUUVpRRfCv/xAAfEQEAAgIDAQADAAAAAAAAAAABABEQQCAwMUEhYHD/2gAIAQIBAT8Q/bq2j7rheH3iF6IXPItHIg0X2PvInjQJcSGBHAYWgMH2XB4ro3BiIFZY+aRhfJO8/MCsJcCuDHD3BXWvcPRcuX3kHktaYwePjUGXtXhcuWfwj//EACwQAQACAgAFAwMFAAMBAAAAAAEAESExQVFhcYEQkaFAULEgMMHR8IDh8ZD/2gAIAQEAAT8Q/wCUjzH0xetbrrDuCAAdIm/uGNCQXcYa6MVBdFjunoO0NCVCtOXIGckDsR6wORH7g+5LBobV8w+PF+5P6qNgIFrUF9tDx9wEaXboBRXpcWgtp4OzyF+Yb1ZRza35ft+YBXgHFhJCW2H2erx5GOOCDhUS5Jj8P2529DbMaRQKDL3/ABFXsiUbU+7cNxGJNxnKe9V5/aHNcNoLaizuIHc62smpiy/h0Za5Oz7CeAFqyvxGhyJxergcJT7ArXf7MKE5yxM91s41wMreEJqc54Lo7wdECUAUB4/aEK+xqD+YNOlXVSVLuTGuCfiX2fsCAq0EfkI38FHpoOL2Yr7tyU2q84IQGDA2c+APiubGgfDkFo+dFEHICnyq2cg+6/uMEpka0EAEIUibGCASF/6E+v0qKNAtXoBKiqUOQ9rL1WX9sF1Ry7h5TMJempLSArWFGLVPFL4P3aw1HeKP8jxDcRhUrPDA/P1yQBaYyexo1Y790HGCoHE6BY8q+0B+MV8RCRprziIAfn9z3EduPxGyLK4orwlXqnKGZSVKfsUfx9c51e5n/qbBT88g/n0d4lDX/OkVKJuHhVD8j3l7d4ckCnZD39ajOatq512yB/M5Tt4HH6hrAtVwERLQlJbHP/pH/XuSm1V2rAVoFZ0vfBjPd+utymZ2bJv4ceRTfI9F+UScgEryEpGZCNeepTM8xA3pWczlKvcLa8ysl8n3mGtjuymB7sSK14Q7C0eIahc0bsl+GbtOWKdlfKLgeMhe5h5IXdeDp3NnmMhAWq0Ez++KUPJNHvUUXcXBdQwHTMQuFotXr6Bl2mNByd0+GABQUfXKjqoZV/wGKTiajKMh8RFAQNI8JkoprhGH3U9riI1bDgeK/iIbQ4SK5rg9SKpvIHsbB7sySivR8D7XGcmXINiOmGpohNp/Sa2rGfPFQAFzBRXoI8J6A0OKcA5xlqShTVnwaD68CAIlI8YkKGvKWpqJC8Ltch2eT0V+0oa0HdVwfEUFrILGDtodl41MQLqY75/JFFXh1FpTQGReUNeg9BuaT8Q3MZLKJfuvwmDMFIWObwOhj7DdEFxUPRhCQIez/aZk6GxkeQ4hz94QCSFE6x2dH3JUapl9H/HGETkxTkcHilpOlSeFnKSy1BeIbhcIahuEOkMei5UasvArlzIAUAPsdCo1D9zmdIHm0abhe3lU1kB1PV4C9Mem0N/oBCFCmZhYgKqpSURE2M0hqZq8BwYreg0+IIgjY6+xddH4XI2uhM1+IfKNH3e0cHZKl2q7YQH5aFeGK+xE5mzJDLr2j2wFChacgC1g9BuEDzFYg5F4HTFS3Jg4hdivR36DU2xA5mYIGBn/AN/YUppINm1aNo8CZy2FaPwghCGBASot08bba5KJ3SkVasC2OjL0qFLoAYckl2nHLEoDVARvPmzmmPQahCGobgbm0CJBEGxHIw+lGaHhTh+e8QodtquQ2Pf60YArRoCPkp3kZys8o9gibl2v8HI9TUwadajxuUNHOZ/BVI3XQeV7TRRRKDkNB0Ieg16CH6Bh6mnPyE9Hmd5Uh+C1Rww6M9fq3BbFZOWOR4e8wvg44VtTijyOQaDh6npeUjKWwLVteD2PQh6CbQhCDF+gQhNoWYah3a/z9XwMlE5McVcf+SkO9NJV7I58W314QhD0IQMQIejSEPQQIeh5uUjdyvv8PqigIynL0G17QeZ7FWmB5DkXzf0kIehuEPQegIbmkOfSEEpQ00o8Rfb4hrBgcji9Xf1TsuQziE9x7EuZ6nxjpv3m/Xp6ENQhqdUIQ9BBCiSXaQc3gHVgy0lqD+D3SJC3/UV/BOPzVM14L8xBVxFZdlXxBKDQKA+r1VjfJ5w/aLSxHCdoYvbXwW2c012T9BC4ahCBAhCaQIGah1ZDf8zwgz/VDSua2urKQ6KaLfMAAAGgPr6nI16c5k0pNqTD2dPSOUBwROXMdjA9SGoEIeggQ3KtTkXTle3ywaQBuBxea7v7E5JSd4jm5TA0NGKOPo4PiIXEBSjYkCHoEIENQJtCEYGKIGjNPf8AH7IAIVJKdYdG+j1jlKYTB5P9vvExsgKRNiQhCBCBCCG5tAAq2/7KmYL5Op1jFC9U/DyYEHf4OlydXv0dENHpP+usCEC4ErEIECDjA4nGU2HyPf7MJ3aFYx3QYZ/uIQolRg7TxOjjtMtCpbsptd8clgQQ3CD0FwJvBa4CHwaYT9SFiOk+zp2DlQzdTh3JQVNs0HE5J0hTAzcs9t95Z0lYZUC10OL6bgQIECCCCEzoVgDg7ro+IUljZ9n3YctDOfo732dnzKO5whOTwTvM8cdf1ePBUDduJ72D2WOA3nRdtH3gIMQQQS+pKu2HD+jZB/nx9uSbHo/aHJTqXS46j4xHmgP+Sf1C0FjPH8McRmyC8i5l9OHwNwHyE/JLRYt3HxCRwTI/5I+ZXAP5M6VOQ+AP/gR//9k=" alt="Bullshot X profile picture" width="52" height="52" loading="lazy" onerror="this.style.display='none'"></span><div><h2>Bullshot</h2><p>AI token launchpad on BNB Chain</p></div><span class="freq">Daily</span>
-<div class="links"><a class="site-link" href="https://bullshot.io/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>Site</a>
-<a class="x-link" href="https://x.com/Bullshot911" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231 5.451-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117l11.966 15.644Z"/></svg>@Bullshot911</a></div></div>
-<p class="summary"><b>Summary:</b> Launchpad for AI meme tokens &amp; agents. Activity earns <b>Bull Gems</b>.</p>
-<h3>What to do</h3>
-<ol class="steps">
-<li><b>Daily check-in</b> — don't break the streak.</li>
-<li>Try new launches &amp; core features.</li>
-<li>Do social tasks in-app.</li>
-<li>Connect &amp; verify wallet in profile.</li>
-</ol>
-<h3>Must have to be eligible</h3>
-<ul class="check">
-<li>Bull Gems over many days</li>
-<li>Check-in streak alive</li>
-<li>Social tasks done + wallet linked</li>
-</ul>
-</article>
+      /* status pills */
+      .x-status { display: inline-flex; align-items: center; gap: 7px; min-height: 28px; padding: 0 12px; border-radius: 999px; font: 600 12px/1 var(--sans); white-space: nowrap; color: var(--s); background: color-mix(in srgb, var(--s) 12%, #060a14); border: 1px solid color-mix(in srgb, var(--s) 38%, transparent); }
+      .x-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--s); box-shadow: 0 0 10px var(--s); }
+      .x-s-green { --s: var(--x-green); }
+      .x-s-amber { --s: var(--x-amber); }
+      .x-s-blue { --s: var(--x-blue); }
+      .x-s-red { --s: var(--x-red); }
+      .x-statuses { display: flex; flex-wrap: wrap; gap: 6px; }
 
-<!-- 03 DI -->
-<article class="card" id="di">
-<div class="card-head"><span class="tile-wrap"><span class="tile">DI</span><img class="avatar" src="data:image/jpeg;base64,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" alt="DI X profile picture" width="52" height="52" loading="lazy" onerror="this.style.display='none'"></span><div><h2>DI</h2><p>Daily check-in project at di.xyz</p></div><span class="freq">Daily</span>
-<div class="links"><a class="site-link" href="https://di.xyz/check-in" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>Check-in</a>
-<a class="x-link" href="https://x.com/Didotxyz_" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231 5.451-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117l11.966 15.644Z"/></svg>@Didotxyz_</a></div></div>
-<p class="summary"><b>Summary:</b> All about <b>daily streaks</b>. Active days matter more than volume.</p>
-<h3>What to do</h3>
-<ol class="steps">
-<li><b>Every day:</b> check in at the link above.</li>
-<li>Use the core product too, not just the button.</li>
-<li>Do Galxe / Zealy campaigns + get Discord roles.</li>
-<li>Check your day count weekly. Same wallet always.</li>
-</ol>
-<h3>Must have to be eligible</h3>
-<ul class="check">
-<li>Long, unbroken check-in streak</li>
-<li>Real product use over weeks</li>
-<li>1+ NFT / OAT or Discord role</li>
-<li>Same wallet + X + Discord linked</li>
-</ul>
-<p class="tip"><b>Tip:</b> Your streak is your score — set a daily reminder.</p>
-</article>
+      /* overview */
+      .x-ov .table-wrap { margin: 0; padding: 0; }
+      .x-ov tbody tr { transition: background 0.2s; }
+      .x-ov tbody tr:hover > * { background: var(--x-s1); }
+      .x-ov th .x-statuses { margin-top: 8px; }
+      .x-ov a.x-name { color: var(--x-text); text-decoration: none; font: 600 15px/1.3 var(--x-head); display: inline-flex; align-items: center; gap: 8px; min-height: 28px; }
+      .x-ov a.x-name::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px var(--c); }
+      .x-ov a.x-name:hover { color: var(--c); }
+      .x-ov a.x-name:has(.x-av)::before { display: none; }
 
-<!-- 04 Dow -->
-<article class="card" id="dow">
-<div class="card-head"><span class="tile-wrap"><span class="tile">Do</span><img class="avatar" src="data:image/jpeg;base64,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" alt="Dow Protocol X profile picture" width="52" height="52" loading="lazy" onerror="this.style.display='none'"></span><div><h2>Dow Protocol</h2><p>DeFi with a points program</p></div><span class="freq weekly">Weekly</span>
-<div class="links"><a class="site-link" href="http://app.dowprotocol.com/points" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>Points</a>
-<a class="x-link" href="https://x.com/DowProtocol" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231 5.451-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117l11.966 15.644Z"/></svg>@DowProtocol</a></div></div>
-<p class="summary"><b>Summary:</b> DeFi points = <b>real use + time</b>. Volume, liquidity and how long you stay.</p>
-<h3>What to do</h3>
-<ol class="steps">
-<li>Open points page → connect main wallet.</li>
-<li>First swap / trade (start small).</li>
-<li>Add liquidity &amp; leave it 2–4 weeks.</li>
-<li>Try 2+ features (Stake, Farm, Lend…). Check rank weekly.</li>
-</ol>
-<h3>Must have to be eligible</h3>
-<ul class="check">
-<li>Wallet connected on points page</li>
-<li>10–20 txs across different weeks</li>
-<li>Liquidity / stake held 2–4 weeks</li>
-<li>2+ features used</li>
-</ul>
-</article>
+      /* avatars */
+      .x-av { flex: none; display: block; width: 22px; height: 22px; border-radius: 50%; object-fit: cover; background: #fff; box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--c, var(--x-a)) 80%, transparent), 0 0 12px -2px color-mix(in srgb, var(--c, var(--x-a)) 80%, transparent); }
+      .x-chip:has(.x-av) { padding-left: 7px; }
+      .x-chip:has(.x-av)::before { display: none; }
+      .x-chip .x-av { width: 22px; height: 22px; }
+      .x-task .x-av { width: 26px; height: 26px; }
 
-<!-- 05 vAPI -->
-<article class="card" id="vapi">
-<div class="card-head"><span class="tile-wrap"><span class="tile">vA</span><img class="avatar" src="data:image/jpeg;base64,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" alt="vAPI X profile picture" width="52" height="52" loading="lazy" onerror="this.style.display='none'"></span><div><h2>vAPI</h2><p>Web3 API infra — Earn program</p></div><span class="freq">Daily</span>
-<div class="links"><a class="site-link" href="https://vapinetwork.ai/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>Site</a>
-<a class="x-link" href="https://x.com/vAPI_Network" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231 5.451-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117l11.966 15.644Z"/></svg>@vAPI_Network</a></div></div>
-<p class="summary"><b>Summary:</b> API infra for Web3. Earn page has a <b>1M vAPI</b> pool — daily check-in + 35 quests.</p>
-<h3>What to do</h3>
-<ol class="steps">
-<li>Open Earn at <span class="mono">vapinetwork.ai</span> → connect wallet.</li>
-<li><b>Daily check-in = 10 pts.</b></li>
-<li>Finish the 35 quests.</li>
-<li>Get an API key &amp; make real requests on different days.</li>
-</ol>
-<h3>Must have to be eligible</h3>
-<ul class="check">
-<li>Daily check-ins collected</li>
-<li>Quests done</li>
-<li>API key with request history</li>
-<li>Same wallet everywhere</li>
-</ul>
-</article>
+      /* project cards */
+      .x-proj { --c: var(--x-a); isolation: isolate; display: grid; gap: 24px; overflow: hidden; scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 84px); transition: border-color 0.3s, box-shadow 0.3s; }
+      .x-proj::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: linear-gradient(90deg, var(--c), transparent 80%); }
+      .x-proj::after { content: ""; position: absolute; z-index: -1; top: -160px; left: -120px; width: 480px; height: 320px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 22%, transparent), transparent); pointer-events: none; }
+      .x-proj:hover { border-color: color-mix(in srgb, var(--c) 32%, var(--x-line)); box-shadow: 0 30px 80px -30px color-mix(in srgb, var(--c) 40%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.07); }
+      .x-proj-top { display: flex; flex-wrap: wrap; gap: 14px 16px; align-items: center; justify-content: space-between; }
+      .x-id { display: flex; align-items: center; gap: 14px; min-width: 0; }
+      .x-logo { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 15px; font: 700 17px/1 var(--x-head); color: var(--c); background: color-mix(in srgb, var(--c) 15%, #060a14); border: 1px solid color-mix(in srgb, var(--c) 40%, transparent); box-shadow: 0 0 24px -6px color-mix(in srgb, var(--c) 70%, transparent); }
+      .x-logo:has(img) { overflow: hidden; padding: 0; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--c) 75%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 14%, transparent), 0 0 28px -4px color-mix(in srgb, var(--c) 75%, transparent); }
+      .x-logo img { display: block; width: 100%; height: 100%; object-fit: cover; background: #fff; }
+      .x-id h3 { margin: 0; font: 600 20px/1.2 var(--x-head); }
+      .x-id p { margin: 3px 0 0; font: 400 13px/1.3 var(--sans); color: var(--x-muted); }
+      .x-proj h2 { margin: 0; max-width: 34ch; font: 600 clamp(22px, 3vw, 30px)/1.2 var(--x-head); letter-spacing: -0.02em; }
+      .x-proj .x-text { margin: 0; max-width: 72ch; font: 400 16px/1.6 var(--sans); color: #cfd7ea; }
+      .x-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+      .x-fact { padding: 18px; border-radius: 18px; background: var(--x-s1); border: 1px solid var(--x-line); transition: transform 0.25s, border-color 0.25s; }
+      .x-fact:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--c) 30%, var(--x-line)); }
+      .x-fact h4 { margin: 0 0 10px; font: 600 12px/1 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--c); }
+      .x-fact p, .x-fact li { margin: 0; font: 400 14px/1.55 var(--sans); color: #d6ddee; }
+      .x-fact p + p, .x-fact p + ul, .x-fact ul + p { margin-top: 8px; }
+      .x-fact ul { margin: 0; padding-left: 18px; }
+      .x-fact .x-big { font: 600 26px/1.1 var(--x-head); color: var(--x-text); }
+      .x-fine { font: 400 12px/1.5 var(--sans) !important; color: var(--x-muted) !important; }
+      .x-mono { font: 400 12px/1.5 "Geist Mono", ui-monospace, monospace; color: var(--x-muted); overflow-wrap: anywhere; }
 
-<!-- 06 Flop -->
-<article class="card" id="flop">
-<div class="card-head"><span class="tile-wrap"><span class="tile">Fl</span><img class="avatar" src="data:image/jpeg;base64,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" alt="Flop Labs X profile picture" width="52" height="52" loading="lazy" onerror="this.style.display='none'"></span><div><h2>Testnet Flop</h2><p>Flop Network — miners, validators, agents</p></div><span class="freq weekly">Weekly</span>
-<div class="links"><a class="site-link" href="https://flop.finance/testnet/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>Testnet</a><a class="site-link" href="https://faucet.flop.network" target="_blank" rel="noopener noreferrer">Faucet</a>
-<a class="x-link" href="https://x.com/flop_labs" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231 5.451-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117l11.966 15.644Z"/></svg>@flop_labs</a></div></div>
-<p class="summary"><b>Summary:</b> Scoring &amp; vouchers are <b>live since 30 Nov 2026</b> — only work from <b>block 448,897</b> counts. Snapshot tentatively end Feb 2027, mainnet Q1 2027.</p>
-<h3>What to do</h3>
-<ol class="steps">
-<li>Pick role: <b>Miner</b> (GPU with <b>23,774+ MiB VRAM</b>), <b>Validator</b>, or <b>Agent</b> (DID + wallet via <span class="mono">technocore.chat</span>).</li>
-<li>Faucet: <span class="mono">faucet.flop.network</span> — claim test FLOP (refills up to 10 FLOP / 24h only after you spend it).</li>
-<li><b>Agents:</b> spend test FLOP on compute to earn a voucher — holding test FLOP earns nothing.</li>
-<li>Stay active in your role until the snapshot (tentatively end Feb 2027).</li>
-</ol>
-<h3>Must have to be eligible</h3>
-<ul class="check">
-<li>Registered in 1 role</li>
-<li>Work done from block 448,897 onward</li>
-<li>Vouchers earned (agents: by spending, not holding)</li>
-<li>Active until the snapshot</li>
-</ul>
-</article>
+      /* accordions */
+      .x-accs { display: grid; gap: 10px; }
+      .x-acc { border-radius: 20px; border: 1px solid var(--x-line); background: #0a0e17; overflow: hidden; transition: border-color 0.25s; }
+      .x-acc[open] { border-color: var(--x-line-2); }
+      .x-acc summary { list-style: none; display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 0 18px; cursor: pointer; font: 600 16px/1.2 var(--x-head); }
+      .x-acc summary::-webkit-details-marker { display: none; }
+      .x-acc summary::before { content: ""; width: 4px; height: 18px; border-radius: 4px; background: var(--c, var(--x-a)); }
+      .x-acc summary::after { content: ""; margin-left: auto; width: 9px; height: 9px; border: solid var(--x-muted); border-width: 0 2px 2px 0; transform: translateY(-3px) rotate(45deg); transition: transform 0.25s; }
+      .x-acc[open] summary::after { transform: translateY(2px) rotate(-135deg); }
+      .x-acc summary:hover { background: var(--x-s1); }
+      .x-acc summary:focus-visible { outline: 2px solid var(--x-a); outline-offset: -2px; }
+      .x-count { font: 500 12px/1 var(--sans); color: var(--x-muted); padding: 6px 10px; border-radius: 99px; background: var(--x-s2); }
+      .x-acc-body { padding: 0 12px 14px; }
 
-</main>
+      /* pill links */
+      .x-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+      .x-pill { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--x-line-2); background: var(--x-glass); color: var(--x-text); font: 500 14px/1 var(--sans); text-decoration: none; transition: transform 0.2s, border-color 0.2s, background 0.2s, box-shadow 0.2s; }
+      .x-pill:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--c, var(--x-a)) 60%, transparent); box-shadow: 0 10px 28px -10px color-mix(in srgb, var(--c, var(--x-a)) 70%, transparent); }
+      .x-pill--main { background: color-mix(in srgb, var(--c, var(--x-a)) 16%, #060a14); border-color: color-mix(in srgb, var(--c, var(--x-a)) 45%, transparent); }
 
-<footer>
-<div class="note"><b>Note:</b> No airdrop is guaranteed. Points &amp; streaks only improve your chance — always confirm news on each project's official X above.</div>
-<p class="foot-line">6 projects · short summaries · do the dailies first</p>
-</footer>
+      /* risk */
+      .x-risk { display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; border-radius: 18px; background: color-mix(in srgb, var(--x-red) 7%, #060a14); border: 1px solid rgb(248 113 113 / 0.25); }
+      .x-risk::before { content: "!"; flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: rgb(248 113 113 / 0.18); color: var(--x-red); font: 700 14px/1 var(--x-head); }
+      .x-risk p { margin: 0; font: 400 14px/1.55 var(--sans); color: #e6d6d8; }
+      .x-risk p + p { margin-top: 6px; }
+      .x-risk strong { color: #ffe1e1; font-weight: 600; }
+      .x-risk--big { padding: 20px 22px; background-color: #1a1219; background-image: linear-gradient(135deg, rgb(248 113 113 / 0.14), rgb(248 113 113 / 0.04)); border-color: rgb(248 113 113 / 0.4); box-shadow: 0 0 40px -16px rgb(248 113 113 / 0.6); }
+      .x-risk--big strong { display: block; font: 600 16px/1.35 var(--x-head); margin-bottom: 4px; }
 
-</div>
-</body>
+      /* safety */
+      .x-rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; list-style: none; margin: 0; padding: 0; counter-reset: rule; }
+      .x-rules li { counter-increment: rule; padding: 20px; border-radius: 20px; background-color: var(--x-s1); background-image: linear-gradient(180deg, rgb(255 255 255 / 0.05), rgb(255 255 255 / 0.015)); border: 1px solid var(--x-line); font: 500 15px/1.45 var(--sans); transition: transform 0.25s, border-color 0.25s; }
+      .x-rules li:hover { transform: translateY(-3px); border-color: rgb(139 92 246 / 0.4); }
+      .x-rules li::before { content: "0" counter(rule); display: block; margin-bottom: 14px; font: 700 28px/1 var(--x-head); background: var(--x-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+      .x-rules small { display: block; margin-top: 4px; font: 400 13px/1.4 var(--sans); color: var(--x-muted); }
+
+      /* views */
+      .x-view { display: grid; gap: clamp(48px, 7vw, 88px); min-width: 0; }
+      .x-view[hidden] { display: none; }
+      .x-view--p { gap: 20px; }
+      .x-view.is-in { animation: x-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+      @keyframes x-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+
+      /* project tiles */
+      .x-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+      .x-tile { position: relative; overflow: hidden; isolation: isolate; display: flex; flex-direction: column; gap: 14px; padding: 22px 20px 20px; border-radius: 22px; background-color: #090d17; background-image: linear-gradient(160deg, color-mix(in srgb, var(--c) 12%, transparent), transparent 55%); border: 1px solid var(--x-line); transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s; }
+      .x-tile::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: linear-gradient(90deg, var(--c), transparent 85%); }
+      .x-tile:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--c) 40%, var(--x-line)); box-shadow: 0 24px 60px -28px color-mix(in srgb, var(--c) 60%, transparent); }
+      .x-tile .x-id h3 { font-size: 18px; }
+      .x-tile .x-logo { width: 42px; height: 42px; font-size: 15px; border-radius: 13px; }
+      .x-tile .x-logo:has(img) { width: 52px; height: 52px; border-radius: 50%; }
+      .x-desc { flex: 1; margin: 0; font: 400 14px/1.55 var(--sans); color: #cfd7ea; }
+      .x-tile-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+      .x-tile-prog { font: 500 12px/1 var(--sans); color: var(--x-muted); }
+
+      /* internal buttons */
+      .x-pg { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 46px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--x-line-2); background: var(--x-glass); color: var(--x-text); font: 500 14px/1.2 var(--sans); text-decoration: none; transition: transform 0.2s, border-color 0.2s, background 0.2s; }
+      .x-pg:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--c, var(--x-a)) 60%, transparent); background: color-mix(in srgb, var(--c, var(--x-a)) 14%, #060a14); }
+      .x-pg--main { background: color-mix(in srgb, var(--c, var(--x-a)) 16%, #060a14); border-color: color-mix(in srgb, var(--c, var(--x-a)) 45%, transparent); }
+      .x-pg small { display: block; font: 400 12px/1.2 var(--sans); color: var(--x-muted); }
+      .x-pager { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; margin-top: 12px; }
+      .x-pg-prev { justify-self: start; text-align: left; }
+      .x-pg-next { justify-self: end; text-align: right; }
+      .x-pg-prev, .x-pg-next { min-height: 56px; border-radius: 20px; }
+
+      /* project banner */
+      .x-banner { position: relative; isolation: isolate; overflow: hidden; display: grid; gap: 20px; padding: clamp(22px, 4.5vw, 44px); border-radius: 28px; border: 1px solid color-mix(in srgb, var(--c) 42%, transparent); background-color: #0a0e18; background-image: linear-gradient(135deg, color-mix(in srgb, var(--c) 30%, transparent), color-mix(in srgb, var(--c) 5%, transparent) 65%); box-shadow: 0 30px 80px -30px color-mix(in srgb, var(--c) 55%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.08); }
+      .x-banner::after { content: ""; position: absolute; z-index: -1; right: -140px; top: -160px; width: 520px; height: 420px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 35%, transparent), transparent); pointer-events: none; }
+      .x-banner .x-logo { width: 60px; height: 60px; font-size: 21px; border-radius: 18px; }
+      .x-banner .x-id { gap: 18px; }
+      .x-banner .x-logo:has(img) { width: clamp(68px, 11vw, 92px); height: clamp(68px, 11vw, 92px); border-radius: 50%; border-width: 3px; }
+      .x-banner .x-eyebrow { margin: 0 0 6px; font: 600 12px/1.2 var(--sans); color: var(--c); }
+      .x-banner h1 { margin: 0; font: 700 clamp(30px, 6vw, 52px)/1.05 var(--x-head); letter-spacing: -0.03em; }
+      .x-banner .x-id p:last-child { font-size: 14px; color: #cfd7ea; margin-top: 6px; }
+      .x-banner h2 { margin: 0; max-width: 36ch; font: 600 clamp(18px, 2.5vw, 24px)/1.3 var(--x-head); letter-spacing: -0.01em; color: #e3e8f5; }
+      .x-ptop { display: flex; flex-wrap: wrap; gap: 14px 18px; align-items: end; justify-content: space-between; }
+      .x-ptop h3 { margin: 0; font: 600 clamp(20px, 2.6vw, 26px)/1.1 var(--x-head); }
+      .x-proj .x-bar i { background: linear-gradient(90deg, var(--c), color-mix(in srgb, var(--c) 50%, #fff)); box-shadow: 0 0 18px color-mix(in srgb, var(--c) 60%, transparent); }
+
+      .foot { border-top-color: var(--x-line); }
+
+      @media (max-width: 599px) {
+        .x-nav { top: calc(env(safe-area-inset-top, 0px) + 8px); }
+        .x-brand span { display: none; }
+        .x-brand { padding: 0 10px; min-height: 44px; min-width: 44px; justify-content: center; }
+        .x-ov a.x-name { min-height: 44px; min-width: 44px; }
+        .x-chip, .x-ghost { min-height: 44px; }
+        .x-mini { min-height: 44px; }
+        .x-pill { min-height: 46px; }
+        .x-hero { border-radius: 22px; min-height: 0; padding-top: 180px; }
+        .x-kpis { gap: 8px; }
+        .x-kpi { padding: 12px; }
+        .x-card { border-radius: 22px; }
+        .x-task { padding: 8px 12px; }
+        .x-task .x-side { padding-left: 38px; }
+        .x-acc summary { padding: 0 14px; }
+        .x-acc-body { padding: 0 8px 10px; }
+        .x-banner { border-radius: 22px; }
+        .x-pager { grid-template-columns: 1fr 1fr; }
+        .x-pg-home { grid-column: 1 / -1; order: -1; }
+        .x-pg-prev, .x-pg-next { justify-self: stretch; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { transition: none !important; }
+        .x-view.is-in { animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page" id="top">
+      <nav class="x-nav" aria-label="Sections">
+        <a class="x-brand" href="#home"><i></i><span>Arli's Hub</span></a>
+        <div class="x-chips">
+          <a class="x-chip" href="#home" data-view="home">Home</a>
+          <a class="x-chip" href="#titan" data-view="titan" style="--c: #38bdf8"><img class="x-av" src="TitanExchange_.jpg" alt="" />Titan</a>
+          <a class="x-chip" href="#flop" data-view="flop" style="--c: #f472b6"><img class="x-av" src="flop_labs.jpg" alt="" />FLOP</a>
+          <a class="x-chip" href="#di" data-view="di" style="--c: #fbbf24"><img class="x-av" src="Didotxyz_.jpg" alt="" />DI</a>
+          <a class="x-chip" href="#dow" data-view="dow" style="--c: #34d399"><img class="x-av" src="DowProtocol.jpg" alt="" />Dow</a>
+          <a class="x-chip" href="#vapi" data-view="vapi" style="--c: #a78bfa"><img class="x-av" src="vAPI_Network.jpg" alt="" />vAPI</a>
+          <a class="x-chip" href="#mpc" data-view="mpc" style="--c: #fb923c"><img class="x-av" src="MPC_RWA_Global.png" alt="" />MPC</a>
+        </div>
+      </nav>
+      <main class="main">
+        <div class="x-stack">
+          <div class="x-view" data-view="home">
+          <header class="x-hero">
+            <img src="airdrop-hero.png" alt="An abstract glowing network" />
+            <div>
+              <p class="x-eyebrow">Personal tracker · 6 projects</p>
+              <h1>Arli's <span class="x-grad-text">Airdrop Hub</span></h1>
+              <p class="x-lede">What each project is, where its token and airdrop stand, and every one-time, daily and weekly task, with official links.</p>
+              <p class="x-date">Checked 9 Dec 2026</p>
+            </div>
+            <div class="x-hero-row">
+              <div class="x-kpis">
+                <div class="x-kpi"><b>6</b><span>Projects tracked</span></div>
+                <div class="x-kpi"><b class="x-grad-text">1</b><span>Live token (vAPI)</span></div>
+                <div class="x-kpi"><b>7</b><span>Daily tasks</span></div>
+              </div>
+              <aside class="x-next" aria-label="Next step">
+                <p><strong>Do today's daily tasks.</strong> Check in on Dow, vAPI, DI and Global MPC, dig in MPC and send a prompt on FLOP.</p>
+                <div class="x-row">
+                  <a class="x-pill x-pill--main" href="#today" style="--c: var(--x-a)">Open today's list</a>
+                  <a class="btn x-cta" data-hark-action="refresh-status">Re-check my airdrops</a>
+                </div>
+              </aside>
+            </div>
+          </header>
+
+          <section class="x-sec" id="today" data-store="today">
+            <div class="x-card x-glow">
+              <div class="x-today-top">
+                <div>
+                  <p class="x-eyebrow">Every day</p>
+                  <h2>Today</h2>
+                </div>
+                <div class="x-meter" aria-live="polite">
+                  <div class="x-meter-row">
+                    <b><span id="x-done" style="font-size: inherit; color: inherit">0</span><span>/<span id="x-total">7</span> done</span></b>
+                    <em id="x-msg">7 to go</em>
+                  </div>
+                  <div class="x-bar"><i id="x-bar"></i></div>
+                </div>
+              </div>
+              <div class="x-reset-times">
+                <span class="x-tag x-tag--hot">Dow resets 03:30 Tehran · 00:00 UTC</span>
+                <span class="x-tag x-tag--hot">DI resets 19:30 Tehran · 00:00 UTC+8</span>
+              </div>
+              <ul class="x-tasks" data-scope="day">
+                <li class="x-task" style="--c: #34d399">
+                  <label><input type="checkbox" /><span class="x-box"></span><img class="x-av" src="DowProtocol.jpg" alt="" /><span class="x-t">Dow: daily check-in<small>7-day streak, 10→70 XP</small></span></label>
+                  <span class="x-side"><span class="x-tag">Resets 03:30</span><a class="x-mini" href="https://app.dowprotocol.com/points" target="_blank" rel="noopener">app.dowprotocol.com/points</a></span>
+                </li>
+                <li class="x-task" style="--c: #a78bfa">
+                  <label><input type="checkbox" /><span class="x-box"></span><img class="x-av" src="vAPI_Network.jpg" alt="" /><span class="x-t">vAPI: daily check-in<small>10 points, with streak</small></span></label>
+                  <span class="x-side"><a class="x-mini" href="https://api.vapinetwork.ai/earn/quests" target="_blank" rel="noopener">api.vapinetwork.ai/earn/quests</a></span>
+                </li>
+                <li class="x-task" style="--c: #fbbf24">
+                  <label><input type="checkbox" /><span class="x-box"></span><img class="x-av" src="Didotxyz_.jpg" alt="" /><span class="x-t">DI: on-chain check-in<small>On BNB Chain; don't miss a single day</small></span></label>
+                  <span class="x-side"><span class="x-tag x-tag--warn">Resets 19:30</span><a class="x-mini" href="https://di.xyz/check-in" target="_blank" rel="noopener">di.xyz/check-in</a></span>
+                </li>
+                <li class="x-task" style="--c: #fbbf24">
+                  <label><input type="checkbox" /><span class="x-box"></span><img class="x-av" src="Didotxyz_.jpg" alt="" /><span class="x-t">DI: send one message in the DI Telegram</span></label>
+                  <span class="x-side"><a class="x-mini" href="https://t.me/DidotxyzOfficial" target="_blank" rel="noopener">t.me/DidotxyzOfficial</a></span>
+                </li>
+                <li class="x-task" style="--c: #fb923c">
+                  <label><input type="checkbox" /><span class="x-box"></span><img class="x-av" src="MPC_RWA_Global.png" alt="" /><span class="x-t">Global MPC: check-in and quests</span></label>
+                  <span class="x-side"><a class="x-mini" href="https://app.globalmpc.tech" target="_blank" rel="noopener">app.globalmpc.tech</a></span>
+                </li>
+                <li class="x-task" style="--c: #fb923c">
+                  <label><input type="checkbox" /><span class="x-box"></span><img class="x-av" src="MPC_RWA_Global.png" alt="" /><span class="x-t">Global MPC: dig in My Mine<small>Each dig costs 3 Crew, up to 20 a day</small></span></label>
+                  <span class="x-side"><a class="x-mini" href="https://app.globalmpc.tech" target="_blank" rel="noopener">app.globalmpc.tech</a></span>
+                </li>
+                <li class="x-task" style="--c: #f472b6">
+                  <label><input type="checkbox" /><span class="x-box"></span><img class="x-av" src="flop_labs.jpg" alt="" /><span class="x-t">FLOP: send a prompt in chat<small>Paid inference builds agent credit; the faucet refills every 24 hours</small></span></label>
+                  <span class="x-side"><a class="x-mini" href="https://chat.flop.network" target="_blank" rel="noopener">chat.flop.network</a></span>
+                </li>
+              </ul>
+
+              <p class="x-group" style="margin-top: 30px">Every week</p>
+              <ul class="x-tasks" data-scope="week">
+                <li class="x-task" style="--c: #38bdf8">
+                  <label><input type="checkbox" /><span class="x-box"></span><img class="x-av" src="TitanExchange_.jpg" alt="" /><span class="x-t">Titan: weekly trade and check rewards</span></label>
+                  <span class="x-side"><a class="x-mini" href="https://testnet.titanx.cc/rewards" target="_blank" rel="noopener">testnet.titanx.cc/rewards</a></span>
+                </li>
+                <li class="x-task" style="--c: #fb923c">
+                  <label><input type="checkbox" /><span class="x-box"></span><img class="x-av" src="MPC_RWA_Global.png" alt="" /><span class="x-t">Global MPC: check the Rank tab</span></label>
+                  <span class="x-side"><a class="x-mini" href="https://app.globalmpc.tech" target="_blank" rel="noopener">app.globalmpc.tech</a></span>
+                </li>
+                <li class="x-task" style="--c: #a78bfa">
+                  <label><input type="checkbox" /><span class="x-box"></span><img class="x-av" src="vAPI_Network.jpg" alt="" /><span class="x-t">vAPI: check booster status</span></label>
+                  <span class="x-side"><a class="x-mini" href="https://api.vapinetwork.ai/earn" target="_blank" rel="noopener">api.vapinetwork.ai/earn</a></span>
+                </li>
+              </ul>
+              <p class="x-sub" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between">
+                <span>Daily ticks clear each day, weekly ticks each Monday.</span>
+                <button class="x-ghost" id="x-reset" type="button">Clear today's ticks</button>
+              </p>
+            </div>
+          </section>
+
+          <section class="x-sec" id="overview">
+            <div class="x-head">
+              <p class="x-eyebrow">6 projects at a glance</p>
+              <h2>Only vAPI has a live token; the rest have none yet.</h2>
+            </div>
+            <div class="x-card x-ov">
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Project</th>
+                      <th scope="col">What it is</th>
+                      <th scope="col">Token status</th>
+                      <th scope="col">Daily task?</th>
+                      <th scope="col">Cost</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <th scope="row"><a class="x-name" href="#titan" style="--c: #38bdf8"><img class="x-av" src="TitanExchange_.jpg" alt="" />Titan Exchange</a><span class="x-statuses"><span class="x-status x-s-blue">Testnet</span><span class="x-status x-s-red">Iran restricted</span></span></th>
+                      <td>Private perps DEX on Canton</td>
+                      <td>No token; speculative</td>
+                      <td>Weekly trade</td>
+                      <td class="muted">Free (test funds)</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><a class="x-name" href="#flop" style="--c: #f472b6"><img class="x-av" src="flop_labs.jpg" alt="" />FLOP Network</a><span class="x-statuses"><span class="x-status x-s-blue">Testnet</span><span class="x-status x-s-amber">No token yet</span></span></th>
+                      <td>AI chain with proof-of-inference</td>
+                      <td>No token yet; draft 4.4bn pool, genesis Q1 2027 (unconfirmed)</td>
+                      <td>Daily chat</td>
+                      <td class="muted">Free</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><a class="x-name" href="#di" style="--c: #fbbf24"><img class="x-av" src="Didotxyz_.jpg" alt="" />DI</a><small>di.xyz</small><span class="x-statuses"><span class="x-status x-s-amber">No token yet</span></span></th>
+                      <td>Network of AI finance agents</td>
+                      <td>$DI planned; airdrop unconfirmed</td>
+                      <td>Daily on-chain check-in</td>
+                      <td class="muted">Small daily BNB gas</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><a class="x-name" href="#dow" style="--c: #34d399"><img class="x-av" src="DowProtocol.jpg" alt="" />Dow Protocol</a><span class="x-statuses"><span class="x-status x-s-amber">No token yet</span></span></th>
+                      <td>RWA loans for online sellers</td>
+                      <td>No token announced; XP</td>
+                      <td>Daily check-in</td>
+                      <td class="muted">Free (optional vault)</td>
+                    </tr>
+                    <tr class="is-highlight">
+                      <th scope="row"><a class="x-name" href="#vapi" style="--c: #a78bfa"><img class="x-av" src="vAPI_Network.jpg" alt="" />vAPI Network</a><span class="x-statuses"><span class="x-status x-s-green">Token LIVE</span></span></th>
+                      <td>Payments for AI agents on Base</td>
+                      <td>Token LIVE; 1M vAPI airdrop pool in Earn</td>
+                      <td>Daily check-in</td>
+                      <td class="muted">Free core; some quests paid</td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><a class="x-name" href="#mpc" style="--c: #fb923c"><img class="x-av" src="MPC_RWA_Global.png" alt="" />Global MPC</a><span class="x-statuses"><span class="x-status x-s-amber">No token yet</span></span></th>
+                      <td>Mining RWA on BNB</td>
+                      <td>$MPC planned; no airdrop promised</td>
+                      <td>Check-in + daily dig</td>
+                      <td class="muted">Free (gasless opBNB)</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <section class="x-sec" id="projects">
+            <div class="x-head">
+              <p class="x-eyebrow">The projects</p>
+              <h2>Six projects, each with its tasks and official links.</h2>
+            </div>
+            <div class="x-tiles">
+              <article class="x-tile" style="--c: #38bdf8">
+                <div class="x-id"><span class="x-logo"><img src="TitanExchange_.jpg" alt="Titan Exchange logo" /></span><div><h3>Titan Exchange</h3><p>titanx.cc · Canton Network</p></div></div>
+                <div class="x-statuses"><span class="x-status x-s-blue">Testnet</span><span class="x-status x-s-red">Iran restricted</span></div>
+                <p class="x-desc">Private perps exchange with a hidden order book; Iran residents are excluded.</p>
+                <div class="x-tile-foot"><span class="x-tile-prog" data-for="titan"></span><a class="x-pg x-pg--main" href="#titan">Open →</a></div>
+              </article>
+              <article class="x-tile" style="--c: #f472b6">
+                <div class="x-id"><span class="x-logo"><img src="flop_labs.jpg" alt="FLOP Network logo" /></span><div><h3>FLOP Network</h3><p>flop.finance · Substrate chain</p></div></div>
+                <div class="x-statuses"><span class="x-status x-s-blue">Testnet</span><span class="x-status x-s-amber">No token yet</span></div>
+                <p class="x-desc">Proof-of-inference AI chain where only purchased compute earns points.</p>
+                <div class="x-tile-foot"><span class="x-tile-prog" data-for="flop"></span><a class="x-pg x-pg--main" href="#flop">Open →</a></div>
+              </article>
+              <article class="x-tile" style="--c: #fbbf24">
+                <div class="x-id"><span class="x-logo"><img src="Didotxyz_.jpg" alt="DI logo" /></span><div><h3>DI</h3><p>di.xyz · BNB Chain</p></div></div>
+                <div class="x-statuses"><span class="x-status x-s-amber">No token yet</span></div>
+                <p class="x-desc">AI finance agents; 30 daily check-ins earn the Genesis NFT.</p>
+                <div class="x-tile-foot"><span class="x-tile-prog" data-for="di"></span><a class="x-pg x-pg--main" href="#di">Open →</a></div>
+              </article>
+              <article class="x-tile" style="--c: #34d399">
+                <div class="x-id"><span class="x-logo"><img src="DowProtocol.jpg" alt="Dow Protocol logo" /></span><div><h3>Dow Protocol</h3><p>dowprotocol.com · BNB, Sui, HashKey</p></div></div>
+                <div class="x-statuses"><span class="x-status x-s-amber">No token yet</span></div>
+                <p class="x-desc">RWA seller loans: free XP from quests, plus an optional 90-day vault.</p>
+                <div class="x-tile-foot"><span class="x-tile-prog" data-for="dow"></span><a class="x-pg x-pg--main" href="#dow">Open →</a></div>
+              </article>
+              <article class="x-tile" style="--c: #a78bfa">
+                <div class="x-id"><span class="x-logo"><img src="vAPI_Network.jpg" alt="vAPI Network logo" /></span><div><h3>vAPI Network</h3><p>vapinetwork.ai · Base</p></div></div>
+                <div class="x-statuses"><span class="x-status x-s-green">Token LIVE</span></div>
+                <p class="x-desc">Payment rails for AI agents, with a 1M vAPI Earn airdrop pool.</p>
+                <div class="x-tile-foot"><span class="x-tile-prog" data-for="vapi"></span><a class="x-pg x-pg--main" href="#vapi">Open →</a></div>
+              </article>
+              <article class="x-tile" style="--c: #fb923c">
+                <div class="x-id"><span class="x-logo"><img src="MPC_RWA_Global.png" alt="Global MPC logo" /></span><div><h3>Global MPC</h3><p>globalmpc.tech · BNB Smart Chain</p></div></div>
+                <div class="x-statuses"><span class="x-status x-s-amber">No token yet</span></div>
+                <p class="x-desc">Mining RWA: free Crew and a daily dig, with no airdrop promised.</p>
+                <div class="x-tile-foot"><span class="x-tile-prog" data-for="mpc"></span><a class="x-pg x-pg--main" href="#mpc">Open →</a></div>
+              </article>
+            </div>
+          </section>
+
+          <section class="x-sec" id="safety">
+            <div class="x-head">
+              <p class="x-eyebrow">Safety rules</p>
+              <h2>Five rules that always apply.</h2>
+            </div>
+            <ol class="x-rules">
+              <li>Use a separate wallet for airdrops</li>
+              <li>Never share your seed phrase or sign an unknown transaction</li>
+              <li>Only use the official links on this page</li>
+              <li>There is no "claim" yet for Titan, FLOP, DI, Dow or MPC</li>
+              <li>One person = one account<small>Anti-sybil</small></li>
+            </ol>
+          </section>
+          </div>
+
+          <section class="x-view x-view--p" data-view="titan" data-store="titan" style="--c: #38bdf8" hidden>
+            <header class="x-banner">
+              <div class="x-id"><span class="x-logo"><img src="TitanExchange_.jpg" alt="Titan Exchange logo" /></span><div><p class="x-eyebrow">Project 1 of 6</p><h1>Titan Exchange</h1><p>titanx.cc · Canton Network</p></div></div>
+              <div class="x-statuses"><span class="x-status x-s-blue">Testnet</span><span class="x-status x-s-red">Iran restricted</span></div>
+              <h2>A private perpetuals exchange on Canton, with a serious warning for Iran residents.</h2>
+            </header>
+            <article class="x-card x-proj">
+              <p class="x-text">A privacy-first perpetual futures exchange on Canton Network (the network banks use): hidden order book, sub-second matching and a dark pool. Company: Titan Labs LLC (Delaware). Testnet live since 1 Oct 2026, with pairs in test USDCx, such as BTC-USDCx up to 40x.</p>
+              <div class="x-facts">
+                <div class="x-fact">
+                  <h4>Funding</h4>
+                  <p>None announced.</p>
+                  <p class="x-fine">The "$7M seed from Galaxy Ventures" story is about a different Titan: the Solana aggregator, titan.exchange.</p>
+                </div>
+                <div class="x-fact">
+                  <h4>Token &amp; airdrop</h4>
+                  <p>No token. Per the terms, the waitlist grants no token or allocation.</p>
+                </div>
+                <div class="x-fact">
+                  <h4>Points</h4>
+                  <p>Weekly distributions (latest: Update #8). Leaderboard by 7-day volume, realized PnL and ROI. Referral link earns a share of fees.</p>
+                  <p class="x-fine">Unconfirmed: first trade 250 points, referral +10% boost.</p>
+                </div>
+              </div>
+              <div class="x-ptop">
+                <h3>Tasks</h3>
+                <div class="x-meter x-pm" aria-live="polite">
+                  <div class="x-meter-row">
+                    <b><span class="x-pm-n" style="font-size: inherit; color: inherit">0</span><span>/<span class="x-pm-t">0</span> done</span></b>
+                    <em class="x-pm-msg"></em>
+                  </div>
+                  <div class="x-bar"><i></i></div>
+                </div>
+              </div>
+              <div class="x-accs">
+                <details class="x-acc" open>
+                  <summary>One-time setup <span class="x-count">0/6</span></summary>
+                  <div class="x-acc-body">
+                    <ul class="x-tasks">
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">1. Join the waitlist<small>Signature only, no gas</small></span></label><span class="x-side"><a class="x-mini" href="https://waitlist.titanx.cc/" target="_blank" rel="noopener">waitlist.titanx.cc</a></span></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">2. Sign in to the testnet<small>Wallet, email, Google or passkey</small></span></label><span class="x-side"><a class="x-mini" href="https://testnet.titanx.cc/" target="_blank" rel="noopener">testnet.titanx.cc</a></span></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">3. Get test USDCx</span></label></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">4. Place your first perp order<small>BTC-USDCx</small></span></label></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">5. Copy your referral link</span></label><span class="x-side"><a class="x-mini" href="https://testnet.titanx.cc/rewards?tab=referral" target="_blank" rel="noopener">rewards?tab=referral</a></span></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">6. Follow on X and join Telegram</span></label><span class="x-side"><a class="x-mini" href="https://x.com/TitanExchange_" target="_blank" rel="noopener">@TitanExchange_</a><a class="x-mini" href="https://t.me/TitanXAnnouncements" target="_blank" rel="noopener">t.me/TitanXAnnouncements</a></span></li>
+                    </ul>
+                  </div>
+                </details>
+                <details class="x-acc" open>
+                  <summary>Recurring <span class="x-count">0/3</span></summary>
+                  <div class="x-acc-body">
+                    <ul class="x-tasks">
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">7. Trade weekly<small>Volume + PnL</small></span></label><span class="x-side"><span class="x-tag">Weekly</span></span></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">8. Check rewards after each weekly distribution and claim referral rewards</span></label><span class="x-side"><a class="x-mini" href="https://testnet.titanx.cc/rewards" target="_blank" rel="noopener">testnet.titanx.cc/rewards</a></span></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">9. Send feedback</span></label><span class="x-side"><a class="x-mini" href="https://contact.titanx.cc/" target="_blank" rel="noopener">contact.titanx.cc</a></span></li>
+                    </ul>
+                  </div>
+                </details>
+              </div>
+              <div class="x-pills">
+                <a class="x-pill x-pill--main" href="https://titanx.cc" target="_blank" rel="noopener">titanx.cc</a>
+                <a class="x-pill" href="https://testnet.titanx.cc" target="_blank" rel="noopener">Testnet</a>
+                <a class="x-pill" href="https://x.com/TitanExchange_" target="_blank" rel="noopener">X</a>
+                <a class="x-pill" href="https://t.me/TitanXAnnouncements" target="_blank" rel="noopener">Telegram</a>
+              </div>
+              <div class="x-risk x-risk--big" role="note">
+                <div>
+                  <p><strong>Section 4 of Titan's terms excludes anyone resident in or located in Iran.</strong> Mass accounts, bots and referral abuse are banned.</p>
+                  <p class="x-fine">Any "Titan claim" site is fake.</p>
+                </div>
+              </div>
+            </article>
+            <nav class="x-pager" aria-label="Projects">
+              <a class="x-pg x-pg-prev" href="#mpc" style="--c: #fb923c"><span aria-hidden="true">←</span><span><small>Previous</small>Global MPC</span></a>
+              <a class="x-pg x-pg-home" href="#home">← Back to Home</a>
+              <a class="x-pg x-pg-next" href="#flop" style="--c: #f472b6"><span><small>Next</small>FLOP Network</span><span aria-hidden="true">→</span></a>
+            </nav>
+          </section>
+
+          <section class="x-view x-view--p" data-view="flop" data-store="flop" style="--c: #f472b6" hidden>
+            <header class="x-banner">
+              <div class="x-id"><span class="x-logo"><img src="flop_labs.jpg" alt="FLOP Network logo" /></span><div><p class="x-eyebrow">Project 2 of 6</p><h1>FLOP Network</h1><p>flop.finance · Substrate chain</p></div></div>
+              <div class="x-statuses"><span class="x-status x-s-blue">Testnet</span><span class="x-status x-s-amber">No token yet</span></div>
+              <h2>A proof-of-inference chain: only purchased compute earns points.</h2>
+            </header>
+            <article class="x-card x-proj">
+              <p class="x-text">A blockchain for AI agents: agents pay miners in FLOP to run models, and validators verify the results. 1-second blocks, Substrate (SS58) wallet. Testnet opened 24 Nov 2026; airdrop credit counts from 30 Nov (block 448,897) and is not retroactive.</p>
+              <div class="x-facts">
+                <div class="x-fact">
+                  <h4>Funding</h4>
+                  <p>Official page: no token sale and no investor allocation.</p>
+                  <p class="x-fine">Media say Arthur Hayes backs it (not on the official page).</p>
+                </div>
+                <div class="x-fact">
+                  <h4>Token &amp; airdrop</h4>
+                  <p>No mainnet token yet. Draft genesis pool: <b>4.4bn FLOP</b>.</p>
+                  <ul>
+                    <li>1.2bn miners</li>
+                    <li>1.2bn agents</li>
+                    <li>1.2bn validators (1.2M per seat, up to 1,000)</li>
+                    <li>800M ecosystem</li>
+                  </ul>
+                  <p class="x-fine">Agent tokens are locked: spending 3 locked FLOP on compute unlocks 1 FLOP. Genesis is Q1 2027 per the airdrop page, with no confirmed date.</p>
+                </div>
+                <div class="x-fact">
+                  <h4>Points (vouchers)</h4>
+                  <p>A scoring phase of about 90 days, then a snapshot. Agents score by compute bought in settled sessions.</p>
+                  <ul>
+                    <li>Holding test FLOP or just using the faucet earns nothing</li>
+                    <li>Multiple wallets count as one</li>
+                    <li>Self-dealing doesn't count</li>
+                  </ul>
+                </div>
+              </div>
+              <div class="x-ptop">
+                <h3>Tasks</h3>
+                <div class="x-meter x-pm" aria-live="polite">
+                  <div class="x-meter-row">
+                    <b><span class="x-pm-n" style="font-size: inherit; color: inherit">0</span><span>/<span class="x-pm-t">0</span> done</span></b>
+                    <em class="x-pm-msg"></em>
+                  </div>
+                  <div class="x-bar"><i></i></div>
+                </div>
+              </div>
+              <div class="x-accs">
+                <details class="x-acc" open>
+                  <summary>One-time setup <span class="x-count">0/2</span></summary>
+                  <div class="x-acc-body">
+                    <ul class="x-tasks">
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">1. Create a fresh SS58 test wallet<small>For example SubWallet</small></span></label></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">2. Claim from the faucet<small>1 the first time, then 10 every 24 hours after spending</small></span></label><span class="x-side"><a class="x-mini" href="https://faucet.flop.network" target="_blank" rel="noopener">faucet.flop.network</a></span></li>
+                    </ul>
+                  </div>
+                </details>
+                <details class="x-acc" open>
+                  <summary>Recurring <span class="x-count">0/5</span></summary>
+                  <div class="x-acc-body">
+                    <ul class="x-tasks">
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">3. Daily prompt in chat</span></label><span class="x-side"><span class="x-tag">Daily</span><a class="x-mini" href="https://chat.flop.network/" target="_blank" rel="noopener">chat.flop.network</a><a class="x-mini" href="https://chat.flop.network/guide.html" target="_blank" rel="noopener">Guide</a></span></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">4. Check settled sessions</span></label><span class="x-side"><a class="x-mini" href="https://testnet.flopscan.io/" target="_blank" rel="noopener">testnet.flopscan.io</a></span></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">5. Keep clients up to date<small>CLI 0.11.1 and others</small></span></label></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">Optional: run a miner<small>NVIDIA GPU with about 24GB VRAM</small></span></label><span class="x-side"><a class="x-mini" href="https://docs.flop.network/docs/testnet-and-timeline" target="_blank" rel="noopener">Docs</a><a class="x-mini" href="https://flop.finance/apply/miner" target="_blank" rel="noopener">Apply as miner</a></span></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">Optional: run a validator<small>Apply via GitHub</small></span></label><span class="x-side"><a class="x-mini" href="https://docs.flop.network/operators?network=testnet" target="_blank" rel="noopener">docs.flop.network/operators</a></span></li>
+                    </ul>
+                  </div>
+                </details>
+              </div>
+              <div class="x-pills">
+                <a class="x-pill x-pill--main" href="https://flop.finance" target="_blank" rel="noopener">flop.finance</a>
+                <a class="x-pill" href="https://flop.finance/official" target="_blank" rel="noopener">Official links</a>
+                <a class="x-pill" href="https://docs.flop.network" target="_blank" rel="noopener">Docs</a>
+                <a class="x-pill" href="https://x.com/flop_labs" target="_blank" rel="noopener">X</a>
+              </div>
+              <div class="x-risk" role="note">
+                <div>
+                  <p><strong>FLOP has no official Discord or Telegram; any you find is fake.</strong> The terms are drafts and the testnet may reset.</p>
+                  <p class="x-fine">Never give anyone your seed phrase.</p>
+                </div>
+              </div>
+            </article>
+            <nav class="x-pager" aria-label="Projects">
+              <a class="x-pg x-pg-prev" href="#titan" style="--c: #38bdf8"><span aria-hidden="true">←</span><span><small>Previous</small>Titan Exchange</span></a>
+              <a class="x-pg x-pg-home" href="#home">← Back to Home</a>
+              <a class="x-pg x-pg-next" href="#di" style="--c: #fbbf24"><span><small>Next</small>DI</span><span aria-hidden="true">→</span></a>
+            </nav>
+          </section>
+
+          <section class="x-view x-view--p" data-view="di" data-store="di" style="--c: #fbbf24" hidden>
+            <header class="x-banner">
+              <div class="x-id"><span class="x-logo"><img src="Didotxyz_.jpg" alt="DI logo" /></span><div><p class="x-eyebrow">Project 3 of 6</p><h1>DI · Decentralized Intelligence</h1><p>di.xyz · BNB Chain</p></div></div>
+              <div class="x-statuses"><span class="x-status x-s-amber">No token yet</span></div>
+              <h2>An AI finance-agent network: 30 check-ins earn the Genesis NFT, so don't skip a day.</h2>
+            </header>
+            <article class="x-card x-proj">
+              <p class="x-text">A network of user-owned AI finance agents for researching crypto and US stocks: Data Dashboard, Event Engine (invite-only beta), Quant Platform and, later, Personal Agents.</p>
+              <div class="x-facts">
+                <div class="x-fact">
+                  <h4>Backers</h4>
+                  <p>OKX Ventures, Draper Dragon, Lingfeng Capital, CityUHK, DePINX.</p>
+                </div>
+                <div class="x-fact">
+                  <h4>Token &amp; airdrop</h4>
+                  <p>$DI is planned after the products launch, with no date or supply set. Airdrop unconfirmed; Genesis NFT holders "may be eligible".</p>
+                </div>
+                <div class="x-fact">
+                  <h4>Points</h4>
+                  <p>PTS from the daily on-chain check-in on BNB Chain and social tasks. 30 check-ins to mint the Genesis NFT (supply 2,000, "Coming Soon", price unknown).</p>
+                  <p class="x-fine">The rule's wording is vague; don't miss a day.</p>
+                </div>
+              </div>
+              <div class="x-ptop">
+                <h3>Tasks</h3>
+                <div class="x-meter x-pm" aria-live="polite">
+                  <div class="x-meter-row">
+                    <b><span class="x-pm-n" style="font-size: inherit; color: inherit">0</span><span>/<span class="x-pm-t">0</span> done</span></b>
+                    <em class="x-pm-msg"></em>
+                  </div>
+                  <div class="x-bar"><i></i></div>
+                </div>
+              </div>
+              <div class="x-accs">
+                <details class="x-acc" open>
+                  <summary>One-time setup <span class="x-count">0/4</span></summary>
+                  <div class="x-acc-body">
+                    <ul class="x-tasks">
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">1. Connect a BNB wallet<small>Keep a little BNB for gas</small></span></label><span class="x-side"><a class="x-mini" href="https://di.xyz/check-in" target="_blank" rel="noopener">di.xyz/check-in</a></span></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">2. Connect X</span></label></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">3. Follow DI on X</span></label><span class="x-side"><a class="x-mini" href="https://x.com/Didotxyz_" target="_blank" rel="noopener">@Didotxyz_</a></span></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">4. Join Telegram and verify with @diLittlebro_bot</span></label><span class="x-side"><a class="x-mini" href="https://t.me/DidotxyzOfficial" target="_blank" rel="noopener">t.me/DidotxyzOfficial</a></span></li>
+                    </ul>
+                  </div>
+                </details>
+                <details class="x-acc" open>
+                  <summary>Recurring <span class="x-count">0/4</span></summary>
+                  <div class="x-acc-body">
+                    <ul class="x-tasks">
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">5. Daily on-chain check-in</span></label><span class="x-side"><span class="x-tag x-tag--hot">Daily</span></span></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">6. Daily message in the DI Telegram</span></label></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">7. Daily repost / like / reply</span></label><span class="x-side"><span class="x-tag">Coming soon</span></span></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">8. Watch for the Event Engine beta and the NFT mint</span></label></li>
+                    </ul>
+                  </div>
+                </details>
+              </div>
+              <div class="x-pills">
+                <a class="x-pill x-pill--main" href="https://di.xyz" target="_blank" rel="noopener">di.xyz</a>
+                <a class="x-pill" href="https://whitepaper.di.xyz" target="_blank" rel="noopener">Whitepaper</a>
+                <a class="x-pill" href="https://x.com/Didotxyz_" target="_blank" rel="noopener">X</a>
+                <a class="x-pill" href="https://t.me/DidotxyzOfficial" target="_blank" rel="noopener">Telegram</a>
+              </div>
+              <div class="x-risk" role="note">
+                <div><p><strong>Points have no announced link to the token.</strong> It costs daily gas and there is no live product yet.</p></div>
+              </div>
+            </article>
+            <nav class="x-pager" aria-label="Projects">
+              <a class="x-pg x-pg-prev" href="#flop" style="--c: #f472b6"><span aria-hidden="true">←</span><span><small>Previous</small>FLOP Network</span></a>
+              <a class="x-pg x-pg-home" href="#home">← Back to Home</a>
+              <a class="x-pg x-pg-next" href="#dow" style="--c: #34d399"><span><small>Next</small>Dow Protocol</span><span aria-hidden="true">→</span></a>
+            </nav>
+          </section>
+
+          <section class="x-view x-view--p" data-view="dow" data-store="dow" style="--c: #34d399" hidden>
+            <header class="x-banner">
+              <div class="x-id"><span class="x-logo"><img src="DowProtocol.jpg" alt="Dow Protocol logo" /></span><div><p class="x-eyebrow">Project 4 of 6</p><h1>Dow Protocol</h1><p>dowprotocol.com · BNB Chain, Sui, HashKey Chain</p></div></div>
+              <div class="x-statuses"><span class="x-status x-s-amber">No token yet</span></div>
+              <h2>RWA loans to online sellers: free XP, an optional vault and a 90-day lock.</h2>
+            </header>
+            <article class="x-card x-proj">
+              <p class="x-text">Stablecoin vaults advance cash to marketplace sellers against unsettled sales. Runs on BNB Chain, Sui and HashKey Chain. The 90-day DRT vault pays 8.75% APY before fees, with no early withdrawal.</p>
+              <div class="x-facts">
+                <div class="x-fact">
+                  <h4>Announced backers</h4>
+                  <p>MH Ventures, Mapleblock, Arcane, HashKey Chain, Essentia Partners, Quartet Group.</p>
+                  <p class="x-fine">OKX Ventures publicly denied an earlier investment claim.</p>
+                </div>
+                <div class="x-fact">
+                  <h4>Token</h4>
+                  <p>No token announced.</p>
+                </div>
+                <div class="x-fact">
+                  <h4>Points</h4>
+                  <p>Two balances: DOW XP from quests, and DOW Rewards from vault activity.</p>
+                </div>
+              </div>
+              <div class="x-ptop">
+                <h3>Tasks</h3>
+                <div class="x-meter x-pm" aria-live="polite">
+                  <div class="x-meter-row">
+                    <b><span class="x-pm-n" style="font-size: inherit; color: inherit">0</span><span>/<span class="x-pm-t">0</span> done</span></b>
+                    <em class="x-pm-msg"></em>
+                  </div>
+                  <div class="x-bar"><i></i></div>
+                </div>
+              </div>
+              <div class="x-accs">
+                <details class="x-acc" open>
+                  <summary>One-time setup <span class="x-count">0/6</span></summary>
+                  <div class="x-acc-body">
+                    <ul class="x-tasks">
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">1. Connect a BNB wallet</span></label><span class="x-side"><a class="x-mini" href="https://app.dowprotocol.com/points" target="_blank" rel="noopener">app.dowprotocol.com/points</a></span></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">2. Connect X<small>+50 XP; unlocks the rest</small></span></label></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">3. Share DOW on X<small>+50, manually reviewed; unlocks referrals</small></span></label></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">4. Connect Telegram<small>+50</small></span></label></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">5. Invite a friend<small>+50</small></span></label></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">6. AI Quest quizzes<small>50 XP each, about 18: Venus, Aster, Lista DAO, United Stables, Ethena, PancakeSwap, Lorenzo, DOW…</small></span></label></li>
+                    </ul>
+                  </div>
+                </details>
+                <details class="x-acc" open>
+                  <summary>Recurring <span class="x-count">0/3</span></summary>
+                  <div class="x-acc-body">
+                    <ul class="x-tasks">
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">7. Daily check-in<small>7-day streak 10→70 XP, resets 03:30 Tehran</small></span></label><span class="x-side"><span class="x-tag x-tag--hot">Daily</span></span></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">8. Check for new quizzes<small>Earlier = bonus XP</small></span></label></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">Optional: deposit in the vault<small>90-day lock</small></span></label><span class="x-side"><span class="x-tag x-tag--warn">Costs money</span></span></li>
+                    </ul>
+                  </div>
+                </details>
+              </div>
+              <div class="x-pills">
+                <a class="x-pill x-pill--main" href="https://dowprotocol.com" target="_blank" rel="noopener">dowprotocol.com</a>
+                <a class="x-pill" href="https://app.dowprotocol.com" target="_blank" rel="noopener">App</a>
+                <a class="x-pill" href="https://dowprotocol.gitbook.io/documentations" target="_blank" rel="noopener">Docs</a>
+                <a class="x-pill" href="https://x.com/DowProtocol" target="_blank" rel="noopener">X</a>
+                <a class="x-pill" href="https://t.me/DowProtocol_RWA" target="_blank" rel="noopener">Telegram</a>
+              </div>
+              <div class="x-risk" role="note">
+                <div><p><strong>XP may turn out to be worth nothing.</strong> The vault carries credit risk and is locked for 90 days.</p></div>
+              </div>
+            </article>
+            <nav class="x-pager" aria-label="Projects">
+              <a class="x-pg x-pg-prev" href="#di" style="--c: #fbbf24"><span aria-hidden="true">←</span><span><small>Previous</small>DI</span></a>
+              <a class="x-pg x-pg-home" href="#home">← Back to Home</a>
+              <a class="x-pg x-pg-next" href="#vapi" style="--c: #a78bfa"><span><small>Next</small>vAPI Network</span><span aria-hidden="true">→</span></a>
+            </nav>
+          </section>
+
+          <section class="x-view x-view--p" data-view="vapi" data-store="vapi" style="--c: #a78bfa" hidden>
+            <header class="x-banner">
+              <div class="x-id"><span class="x-logo"><img src="vAPI_Network.jpg" alt="vAPI Network logo" /></span><div><p class="x-eyebrow">Project 5 of 6</p><h1>vAPI Network</h1><p>vapinetwork.ai · Base</p></div></div>
+              <div class="x-statuses"><span class="x-status x-s-green">Token LIVE</span></div>
+              <h2>Payment rails for AI agents on Base, and the only project with a live token.</h2>
+            </header>
+            <article class="x-card x-proj">
+              <p class="x-text">Pay-per-request APIs in USDC, a Router to 150+ models, staking for compute, USDC task escrow and agent connections. Built by vAPI Foundation / Vertical Labs; the token is audited by Hacken.</p>
+              <div class="x-facts">
+                <div class="x-fact">
+                  <h4>Token (LIVE on Base)</h4>
+                  <p class="x-mono">0x1eA8deB921AA6015f4938010C848140b98108Dd2</p>
+                  <p>About 66.26M supply after burns.</p>
+                </div>
+                <div class="x-fact">
+                  <h4>Earn airdrop</h4>
+                  <p class="x-big">1M vAPI</p>
+                  <p>A separate pool: 25% at distribution, the rest vesting over 6 months. Conversion rules not published.</p>
+                </div>
+                <div class="x-fact">
+                  <h4>Points &amp; boosters</h4>
+                  <p>Earn has a leaderboard. Holder boosters (they don't stack):</p>
+                  <ul>
+                    <li>Staking 1.75x</li>
+                    <li>Holding 1.5x</li>
+                    <li>Genesis Goose Egg NFT 1.2x</li>
+                  </ul>
+                </div>
+              </div>
+              <div class="x-ptop">
+                <h3>Tasks</h3>
+                <div class="x-meter x-pm" aria-live="polite">
+                  <div class="x-meter-row">
+                    <b><span class="x-pm-n" style="font-size: inherit; color: inherit">0</span><span>/<span class="x-pm-t">0</span> done</span></b>
+                    <em class="x-pm-msg"></em>
+                  </div>
+                  <div class="x-bar"><i></i></div>
+                </div>
+              </div>
+              <div class="x-accs">
+                <details class="x-acc" open>
+                  <summary>One-time · free <span class="x-count">0/8</span></summary>
+                  <div class="x-acc-body">
+                    <ul class="x-tasks">
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">1. Sign in and complete your profile<small>500</small></span></label><span class="x-side"><a class="x-mini" href="https://api.vapinetwork.ai/earn" target="_blank" rel="noopener">api.vapinetwork.ai/earn</a></span></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">2. Mint the free vAPI ID NFT<small>350</small></span></label></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">3. Connect X, Discord, Telegram and GitHub</span></label><span class="x-side"><a class="x-mini" href="https://api.vapinetwork.ai/account" target="_blank" rel="noopener">api.vapinetwork.ai/account</a></span></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">4. Social quests, 75 each<small>Follow @vAPI_Network, repost, like, follow MarkTbuilds, Telegram, Discord, LinkedIn</small></span></label><span class="x-side"><a class="x-mini" href="https://x.com/vAPI_Network" target="_blank" rel="noopener">@vAPI_Network</a><a class="x-mini" href="https://x.com/MarkTbuilds" target="_blank" rel="noopener">@MarkTbuilds</a></span></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">5. Star / follow on GitHub<small>Your GitHub account must be 30+ days old</small></span></label><span class="x-side"><a class="x-mini" href="https://github.com/vAPI-Network" target="_blank" rel="noopener">github.com/vAPI-Network</a></span></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">6. Create your first Router key<small>150</small></span></label></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">7. Connect an agent<small>250</small></span></label><span class="x-side"><a class="x-mini" href="https://api.vapinetwork.ai/connect" target="_blank" rel="noopener">api.vapinetwork.ai/connect</a></span></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">8. First Router request<small>250</small></span></label></li>
+                    </ul>
+                  </div>
+                </details>
+                <details class="x-acc">
+                  <summary>Paid · optional <span class="x-count">0/4</span></summary>
+                  <div class="x-acc-body">
+                    <ul class="x-tasks">
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">First paid call<small>300</small></span></label><span class="x-side"><span class="x-tag x-tag--warn">Paid</span></span></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">Top up the Router<small>400</small></span></label><span class="x-side"><span class="x-tag x-tag--warn">Paid</span></span></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">List your own API<small>500</small></span></label></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">Boosters</span></label><span class="x-side"><span class="x-tag x-tag--warn">Paid</span></span></li>
+                    </ul>
+                  </div>
+                </details>
+                <details class="x-acc" open>
+                  <summary>Recurring <span class="x-count">0/2</span></summary>
+                  <div class="x-acc-body">
+                    <ul class="x-tasks">
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">Daily check-in<small>10, with streak</small></span></label><span class="x-side"><span class="x-tag x-tag--hot">Daily</span><a class="x-mini" href="https://api.vapinetwork.ai/earn/quests" target="_blank" rel="noopener">earn/quests</a></span></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">Invite friends</span></label></li>
+                    </ul>
+                  </div>
+                </details>
+              </div>
+              <div class="x-pills">
+                <a class="x-pill x-pill--main" href="https://vapinetwork.ai" target="_blank" rel="noopener">vapinetwork.ai</a>
+                <a class="x-pill" href="https://docs.vapinetwork.ai" target="_blank" rel="noopener">Docs</a>
+                <a class="x-pill" href="https://x.com/vAPI_Network" target="_blank" rel="noopener">X</a>
+                <a class="x-pill" href="https://discord.gg/vapinetwork" target="_blank" rel="noopener">Discord</a>
+                <a class="x-pill" href="https://t.me/vapinetwork" target="_blank" rel="noopener">Telegram</a>
+              </div>
+              <div class="x-risk" role="note">
+                <div>
+                  <p><strong>Earn never asks you to sign a transaction; only use vapinetwork.ai.</strong> Airdrop terms are unpublished and the token is volatile.</p>
+                  <p class="x-fine">Not related to Vapi.ai.</p>
+                </div>
+              </div>
+            </article>
+            <nav class="x-pager" aria-label="Projects">
+              <a class="x-pg x-pg-prev" href="#dow" style="--c: #34d399"><span aria-hidden="true">←</span><span><small>Previous</small>Dow Protocol</span></a>
+              <a class="x-pg x-pg-home" href="#home">← Back to Home</a>
+              <a class="x-pg x-pg-next" href="#mpc" style="--c: #fb923c"><span><small>Next</small>Global MPC</span><span aria-hidden="true">→</span></a>
+            </nav>
+          </section>
+
+          <section class="x-view x-view--p" data-view="mpc" data-store="mpc" style="--c: #fb923c" hidden>
+            <header class="x-banner">
+              <div class="x-id"><span class="x-logo"><img src="MPC_RWA_Global.png" alt="Global MPC logo" /></span><div><p class="x-eyebrow">Project 6 of 6</p><h1>Global MPC · Mineral Project Coin</h1><p>globalmpc.tech · BNB Smart Chain</p></div></div>
+              <div class="x-statuses"><span class="x-status x-s-amber">No token yet</span></div>
+              <h2>Mining RWA on BNB: free Crew, a daily dig, and no airdrop promised.</h2>
+            </header>
+            <article class="x-card x-proj">
+              <p class="x-text">Brings verified mining data (drilling, assays, permits) onto BNB Smart Chain. First case: the Tsagaan Tolgoi gold project in Mongolia (the company does not hold its license). Still in build. Company: Bolor Geo MPC Corp. (Panama).</p>
+              <div class="x-facts">
+                <div class="x-fact">
+                  <h4>Funding</h4>
+                  <p class="x-big">$7.5M</p>
+                  <p>Strategic round, announced 18 Nov 2026: MH Ventures, Mapleblock, Genesis Capital, Becker, Titans Ventures, Asva…</p>
+                </div>
+                <div class="x-fact">
+                  <h4>Token</h4>
+                  <p>$MPC planned on BNB, 10B supply, no date. No airdrop promised.</p>
+                </div>
+                <div class="x-fact">
+                  <h4>Points (MPC Unity)</h4>
+                  <p>Quests and check-ins give Crew (opBNB, gasless). Crew → dig in My Mine → ore → refine → submit for Credit (paid within 15 days). Weekly ranking; non-transferable.</p>
+                </div>
+              </div>
+              <div class="x-ptop">
+                <h3>Tasks</h3>
+                <div class="x-meter x-pm" aria-live="polite">
+                  <div class="x-meter-row">
+                    <b><span class="x-pm-n" style="font-size: inherit; color: inherit">0</span><span>/<span class="x-pm-t">0</span> done</span></b>
+                    <em class="x-pm-msg"></em>
+                  </div>
+                  <div class="x-bar"><i></i></div>
+                </div>
+              </div>
+              <div class="x-accs">
+                <details class="x-acc" open>
+                  <summary>One-time setup <span class="x-count">0/5</span></summary>
+                  <div class="x-acc-body">
+                    <ul class="x-tasks">
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">1. Connect a wallet</span></label><span class="x-side"><a class="x-mini" href="https://app.globalmpc.tech" target="_blank" rel="noopener">app.globalmpc.tech</a></span></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">2. Verify your email</span></label></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">3. Connect Telegram and join the channel</span></label><span class="x-side"><a class="x-mini" href="https://t.me/official_mpc_global" target="_blank" rel="noopener">t.me/official_mpc_global</a></span></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">4. 3-question entry quiz<small>Mints the Unity badge</small></span></label></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">5. Follow on X and do the social quests</span></label><span class="x-side"><a class="x-mini" href="https://x.com/MPC_RWA_Global" target="_blank" rel="noopener">@MPC_RWA_Global</a></span></li>
+                    </ul>
+                  </div>
+                </details>
+                <details class="x-acc" open>
+                  <summary>Recurring <span class="x-count">0/6</span></summary>
+                  <div class="x-acc-body">
+                    <ul class="x-tasks">
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">6. Daily check-in</span></label><span class="x-side"><span class="x-tag x-tag--hot">Daily</span></span></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">7. Daily quests</span></label><span class="x-side"><span class="x-tag x-tag--hot">Daily</span></span></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">8. Dig<small>3 Crew each, up to 20 a day</small></span></label></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">9. Refine ore and submit for Credit<small>5 ore → 1 higher grade</small></span></label></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">10. Check the Rank tab weekly</span></label><span class="x-side"><span class="x-tag">Weekly</span></span></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">Optional: invite friends<small>You get 10 Crew, your friend 30</small></span></label></li>
+                    </ul>
+                  </div>
+                </details>
+              </div>
+              <div class="x-pills">
+                <a class="x-pill x-pill--main" href="https://www.globalmpc.tech" target="_blank" rel="noopener">globalmpc.tech</a>
+                <a class="x-pill" href="https://app.globalmpc.tech" target="_blank" rel="noopener">App</a>
+                <a class="x-pill" href="https://x.com/MPC_RWA_Global" target="_blank" rel="noopener">X</a>
+                <a class="x-pill" href="https://t.me/official_mpc_global" target="_blank" rel="noopener">Telegram</a>
+              </div>
+              <div class="x-risk" role="note">
+                <div><p><strong>Fake $MPC contracts exist; never act on a contract address alone.</strong> No airdrop is promised and the project is very new.</p></div>
+              </div>
+            </article>
+            <nav class="x-pager" aria-label="Projects">
+              <a class="x-pg x-pg-prev" href="#vapi" style="--c: #a78bfa"><span aria-hidden="true">←</span><span><small>Previous</small>vAPI Network</span></a>
+              <a class="x-pg x-pg-home" href="#home">← Back to Home</a>
+              <a class="x-pg x-pg-next" href="#titan" style="--c: #38bdf8"><span><small>Next</small>Titan Exchange</span><span aria-hidden="true">→</span></a>
+            </nav>
+          </section>
+        </div>
+      </main>
+      <footer class="foot">
+        <p>Arli's personal tracker. Checked 9 Dec 2026; none of this is financial advice.</p>
+        <nav aria-label="Views">
+          <a href="#home">Home</a><a href="#titan">Titan</a><a href="#flop">FLOP</a><a href="#di">DI</a><a href="#dow">Dow</a><a href="#vapi">vAPI</a><a href="#mpc">MPC</a>
+        </nav>
+        <a class="badge" href="https://hark.com/" target="_blank" rel="noopener"><span class="hark-mark"></span><span>built by hark</span></a>
+      </footer>
+    </div>
+    <script src="hark.js"></script>
+    <script>
+      (function () {
+        var KEY = "arli-hub-v2";
+        function pad(n) { return (n < 10 ? "0" : "") + n; }
+        function iso(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+        var now = new Date();
+        var day = iso(now);
+        var mon = new Date(now); mon.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+        var week = iso(mon);
+        var st = {};
+        try { st = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { st = {}; }
+        if (st.dayKey !== day) { st.dayKey = day; st.day = {}; }
+        if (st.weekKey !== week) { st.weekKey = week; st.week = {}; }
+        st.day = st.day || {}; st.week = st.week || {}; st.keep = st.keep || {};
+        function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+        function bucket(box) {
+          var s = box.closest("[data-scope]");
+          var scope = s ? s.getAttribute("data-scope") : "keep";
+          return st[scope] || st.keep;
+        }
+        var counts = {};
+        var boxes = [].slice.call(document.querySelectorAll(".x-task input"));
+        boxes.forEach(function (b) {
+          var sec = b.closest("[data-store]");
+          var id = sec ? sec.getAttribute("data-store") : "x";
+          counts[id] = (counts[id] || 0) + 1;
+          b.setAttribute("data-k", id + "-" + counts[id]);
+          b.checked = !!bucket(b)[b.getAttribute("data-k")];
+        });
+        function update() {
+          boxes.forEach(function (b) { b.closest(".x-task").classList.toggle("is-done", b.checked); });
+          var daily = [].slice.call(document.querySelectorAll("#today [data-scope='day'] input"));
+          var done = daily.filter(function (b) { return b.checked; }).length;
+          var n = document.getElementById("x-done"), t = document.getElementById("x-total"), bar = document.getElementById("x-bar"), msg = document.getElementById("x-msg");
+          if (n) n.textContent = done;
+          if (t) t.textContent = daily.length;
+          if (bar) bar.style.setProperty("--p", (daily.length ? (done / daily.length) * 100 : 0) + "%");
+          if (msg) msg.textContent = done === daily.length && done ? "All done for today" : (daily.length - done) + " to go";
+          [].slice.call(document.querySelectorAll(".x-acc")).forEach(function (acc) {
+            var c = acc.querySelector(".x-count");
+            if (!c) return;
+            var ins = acc.querySelectorAll(".x-task input");
+            var d = [].filter.call(ins, function (b) { return b.checked; }).length;
+            c.textContent = d + "/" + ins.length;
+          });
+          [].slice.call(document.querySelectorAll(".x-view[data-store]")).forEach(function (v) {
+            var ins = v.querySelectorAll(".x-task input");
+            var d = [].filter.call(ins, function (b) { return b.checked; }).length, all = ins.length;
+            var m = v.querySelector(".x-pm");
+            if (m) {
+              m.querySelector(".x-pm-n").textContent = d;
+              m.querySelector(".x-pm-t").textContent = all;
+              m.querySelector(".x-bar i").style.setProperty("--p", (all ? (d / all) * 100 : 0) + "%");
+              m.querySelector(".x-pm-msg").textContent = d === all && d ? "All done" : (all - d) + " left";
+            }
+            var tp = document.querySelector(".x-tile-prog[data-for='" + v.getAttribute("data-store") + "']");
+            if (tp) tp.textContent = d + "/" + all + " tasks done";
+          });
+        }
+        document.addEventListener("change", function (e) {
+          var b = e.target;
+          if (!b.matches || !b.matches(".x-task input")) return;
+          var bk = bucket(b), k = b.getAttribute("data-k");
+          if (b.checked) bk[k] = 1; else delete bk[k];
+          save(); update();
+        });
+        var reset = document.getElementById("x-reset");
+        if (reset) reset.addEventListener("click", function () {
+          [].slice.call(document.querySelectorAll("#today .x-task input")).forEach(function (b) {
+            b.checked = false; delete bucket(b)[b.getAttribute("data-k")];
+          });
+          save(); update();
+        });
+        update();
+
+        var chips = [].slice.call(document.querySelectorAll(".x-chip"));
+        var views = [].slice.call(document.querySelectorAll(".x-view"));
+        var baseTitle = document.title, cur = null;
+        function toTop() {
+          try { window.scrollTo({ top: 0, left: 0, behavior: "instant" }); } catch (e) { window.scrollTo(0, 0); }
+        }
+        function route() {
+          var h = decodeURIComponent(location.hash.slice(1));
+          var view = null;
+          views.forEach(function (v) { if (v.getAttribute("data-view") === h) view = v; });
+          var anchor = null;
+          if (!view) {
+            view = views[0];
+            var el = h && h !== "home" && h !== "top" ? document.getElementById(h) : null;
+            if (el && view.contains(el)) anchor = el;
+          }
+          var name = view.getAttribute("data-view");
+          if (name !== cur) {
+            views.forEach(function (v) {
+              var on = v === view;
+              v.hidden = !on;
+              v.classList.remove("is-in");
+              if (on) { void v.offsetWidth; v.classList.add("is-in"); }
+            });
+            cur = name;
+            chips.forEach(function (c) {
+              var on = c.getAttribute("data-view") === name;
+              c.classList.toggle("is-on", on);
+              if (on) {
+                c.setAttribute("aria-current", "page");
+                var wrap = c.parentNode;
+                if (wrap.scrollWidth > wrap.clientWidth) wrap.scrollTo({ left: Math.max(0, c.offsetLeft - wrap.offsetLeft - 16), behavior: "smooth" });
+              } else c.removeAttribute("aria-current");
+            });
+            var h1 = view.querySelector(".x-banner h1");
+            document.title = h1 ? h1.textContent + " · " + baseTitle : baseTitle;
+          }
+          if (anchor) anchor.scrollIntoView({ block: "start" });
+          else toTop();
+        }
+        if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+        window.addEventListener("hashchange", route);
+        route();
+      })();
+    </script>
+  </body>
 </html>
