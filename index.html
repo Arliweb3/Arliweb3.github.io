@@ -328,7 +328,38 @@
         *, *::before, *::after { transition: none !important; }
         .x-view.is-in { animation: none; }
       }
-    </style>
+    
+      /* tidy task lists */
+      .x-accs { gap: 14px; }
+      .x-acc { background: linear-gradient(180deg, #0c111c, #090d16); }
+      .x-acc summary { min-height: 64px; }
+      .x-acc-h { display: flex; flex-direction: column; gap: 3px; }
+      .x-acc-h small { font: 500 12px/1.2 var(--sans); color: var(--x-muted); letter-spacing: 0.02em; }
+      .x-acc--day summary::before { background: var(--x-a); box-shadow: 0 0 10px var(--x-a); }
+      .x-acc--week summary::before { background: #a78bfa; }
+      .x-acc--opt summary::before { background: var(--x-muted); }
+      .x-acc--opt { opacity: 0.9; }
+      .x-acc-body { padding: 0 12px 12px; }
+      .x-tasks { gap: 6px; }
+      .x-task { align-items: center; gap: 10px 14px; padding: 10px 14px; }
+      .x-task label { flex: 1 1 240px; }
+      .x-t { font-weight: 550; }
+      .x-t small { font-size: 12.5px; }
+      .x-steps { counter-reset: step; }
+      .x-steps .x-task { counter-increment: step; }
+      .x-steps .x-t::before { content: counter(step); display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 8px; border-radius: 6px; font: 700 11px/1 var(--sans); color: var(--c, var(--x-a)); background: color-mix(in srgb, var(--c, var(--x-a)) 14%, transparent); vertical-align: 1px; }
+      .x-task .x-side { margin-left: auto; gap: 8px; flex-wrap: nowrap; }
+      .x-rw { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 8px; font: 700 12px/1 var(--sans); white-space: nowrap; color: #6ee7b7; background: rgb(52 211 153 / 0.1); border: 1px solid rgb(52 211 153 / 0.25); }
+      .x-rw--warn { color: var(--x-amber); background: rgb(251 191 36 / 0.1); border-color: rgb(251 191 36 / 0.3); }
+      .x-go { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 10px; white-space: nowrap; font: 600 13px/1 var(--sans); text-decoration: none; color: var(--x-text); background: color-mix(in srgb, var(--c, var(--x-a)) 14%, #0b0f18); border: 1px solid color-mix(in srgb, var(--c, var(--x-a)) 40%, transparent); transition: background 0.2s; }
+      .x-go::after { content: "↗"; font-size: 12px; opacity: 0.8; }
+      .x-go:hover { background: color-mix(in srgb, var(--c, var(--x-a)) 26%, #0b0f18); }
+      @media (max-width: 640px) {
+        .x-task { flex-wrap: wrap; }
+        .x-task .x-side { margin-left: 34px; padding-left: 0; flex-wrap: wrap; }
+        .x-go { height: 40px; }
+      }
+</style>
   </head>
   <body>
     <div class="page" id="top">
@@ -380,26 +411,33 @@
                 </div>
               </div>
               <div class="x-accs">
-                <details class="x-acc" open>
-                  <summary>One-time setup <span class="x-count">0/6</span></summary>
+                <details class="x-acc x-acc--setup" open>
+                  <summary><span class="x-acc-h">Setup<small>Do once</small></span> <span class="x-count">0/4</span></summary>
+                  <div class="x-acc-body">
+                    <ol class="x-tasks x-steps">
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">Connect a wallet on Bull Gems<small>Free; creates your miner profile</small></span></label><span class="x-side"><a class="x-go" href="https://gem.bullshot.io/" target="_blank" rel="noopener">Open game</a></span></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">Link X in your profile<small>Unlocks the X quests</small></span></label></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">Do the 7 one-time quests<small>On X and Telegram</small></span></label><span class="x-side"><span class="x-rw">+0.1x each</span><a class="x-go" href="https://gem.bullshot.io/quests" target="_blank" rel="noopener">Quests</a></span></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">Start a run in Greenstone Quarry<small>Your first mine</small></span></label><span class="x-side"><a class="x-go" href="https://gem.bullshot.io/mining" target="_blank" rel="noopener">Mining</a></span></li>
+                    </ol>
+                  </div>
+                </details>
+                <details class="x-acc x-acc--day" open>
+                  <summary><span class="x-acc-h">Daily<small>Resets 03:30 Tehran</small></span> <span class="x-count">0/4</span></summary>
                   <div class="x-acc-body">
                     <ul class="x-tasks">
-                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">1. Join the waitlist<small>Signature only, no gas</small></span></label><span class="x-side"><a class="x-mini" href="https://waitlist.titanx.cc/" target="_blank" rel="noopener">waitlist.titanx.cc</a></span></li>
-                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">2. Sign in to the testnet<small>Wallet, email, Google or passkey</small></span></label><span class="x-side"><a class="x-mini" href="https://testnet.titanx.cc/" target="_blank" rel="noopener">testnet.titanx.cc</a></span></li>
-                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">3. Get test USDCx</span></label></li>
-                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">4. Place your first perp order<small>BTC-USDCx</small></span></label></li>
-                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">5. Copy your referral link</span></label><span class="x-side"><a class="x-mini" href="https://testnet.titanx.cc/rewards?tab=referral" target="_blank" rel="noopener">rewards?tab=referral</a></span></li>
-                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">6. Follow on X and join Telegram</span></label><span class="x-side"><a class="x-mini" href="https://x.com/TitanExchange_" target="_blank" rel="noopener">@TitanExchange_</a><a class="x-mini" href="https://t.me/TitanXAnnouncements" target="_blank" rel="noopener">t.me/TitanXAnnouncements</a></span></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">Daily Miner Sign-in<small>Also +45 XP</small></span></label><span class="x-side"><span class="x-rw">+75 GEMS</span><a class="x-go" href="https://gem.bullshot.io/quests" target="_blank" rel="noopener">Quests</a></span></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">Like, repost and comment on X<small>@Bullshot911&#x27;s latest post, +60 XP</small></span></label><span class="x-side"><span class="x-rw">+105 GEMS</span><a class="x-go" href="https://x.com/Bullshot911" target="_blank" rel="noopener">X</a></span></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">Sponsor Shift: watch 3 ads<small>Refills, speed-ups and doubles count; +45 XP</small></span></label><span class="x-side"><span class="x-rw">+3,000 GEMS</span></span></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">Spend your energy on runs<small>Refills 30 an hour up to 100; don&#x27;t let it sit full</small></span></label><span class="x-side"><a class="x-go" href="https://gem.bullshot.io/mining" target="_blank" rel="noopener">Mining</a></span></li>
                     </ul>
                   </div>
                 </details>
-                <details class="x-acc" open>
-                  <summary>Recurring <span class="x-count">0/3</span></summary>
+                <details class="x-acc x-acc--week" open>
+                  <summary><span class="x-acc-h">Weekly<small>Resets Monday 03:30 Tehran</small></span> <span class="x-count">0/1</span></summary>
                   <div class="x-acc-body">
                     <ul class="x-tasks">
-                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">7. Trade weekly<small>Volume + PnL</small></span></label><span class="x-side"><span class="x-tag">Weekly</span></span></li>
-                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">8. Check rewards after each weekly distribution and claim referral rewards</span></label><span class="x-side"><a class="x-mini" href="https://testnet.titanx.cc/rewards" target="_blank" rel="noopener">testnet.titanx.cc/rewards</a></span></li>
-                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">9. Send feedback</span></label><span class="x-side"><a class="x-mini" href="https://contact.titanx.cc/" target="_blank" rel="noopener">contact.titanx.cc</a></span></li>
+                      <li class="x-task"><label><input type="checkbox" /><span class="x-box"></span><span class="x-t">Do the 3 weekly quests</span></label><span class="x-side"><span class="x-rw">+0.3x each</span><a class="x-go" href="https://gem.bullshot.io/quests" target="_blank" rel="noopener">Quests</a></span></li>
                     </ul>
                   </div>
                 </details>
