@@ -734,7 +734,7 @@
   }
 
   function loadStats(m) {
-    if (m.statsState === "none" && !m.stats && m.pmState !== "loading" && m.pmState !== "ok") { fallback(m); return; }
+    if (m.statsState === "none" && !m.stats && m.pmState == null) { fallback(m); return; }
     if (m.espn !== undefined || m.statsState) return;
     var lg = m.league.espn;
     if (!lg) { m.espn = null; m.statsState = "none"; fallback(m); return; }

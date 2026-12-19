@@ -149,8 +149,11 @@
 
   /* Used only while the match has no stats; ESPN's stats always win. */
   CL.pmStats = function (m) {
-    if (m.stats || m.pmState === "loading" || !m.seriesSlug) { if (!m.seriesSlug) m.pmState = "none"; return; }
-    m.pmState = "loading"; K.soon();
+    /* Runs only from an unset state; "none", "err", "loading" and "ok" are final until the Retry button clears them. */
+    if (m.stats || m.pmState != null) return;
+    var start = m.pmState;
+    if (!m.seriesSlug) { m.pmState = "none"; return; }
+    m.pmState = "loading"; if (m.pmState !== start) K.soon();
     /* Matches get rebuilt on refresh; write onto the current object with this slug, and the captured one too. */
     function cur() { var c = K.matchBySlug ? K.matchBySlug(m.slug) : null; return c || m; }
     function setPm(st) { var c = cur(); c.pmState = st; if (c !== m) m.pmState = st; }
@@ -165,7 +168,7 @@
       t.stats.p = K.model(t);
       if (t !== m) m.stats = t.stats;
       setPm("ok");
-    }).catch(function () { setPm("err"); }).then(function () { K.soon(); });
+    }).catch(function () { setPm("err"); }).then(function () { if (cur().pmState !== start) K.soon(); });
   };
 
   CL.pmSourceRow = function (vis, srcRow) {
