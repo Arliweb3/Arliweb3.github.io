@@ -13,15 +13,15 @@
     ["Belgium Pro League", "bel1", ["bel"], "bel.1"], ["Saudi Pro League", "spl", ["sau"], "ksa.1"], ["Coupe de France", "cde", ["cdf"], "fra.coupe_de_france"],
     ["National League", "enl", [], "eng.5"], ["Primera Nacional", "argpn", [], "arg.2"], ["Süper Lig", "tur", [], "tur.1"],
     ["CAF Champions League", "cafcl", [], "caf.champions"], ["National League South", "nls", [], null], ["Serie B", "itsb", ["serb"], "ita.2"],
-    ["Scottish Premiership", "scop", ["spfl"], "sco.1"], ["Challenger Pro League", "bel2", [], "bel.2"], ["League One", "el1", [], "eng.3"],
-    ["UAE Pro League", "uae1", ["uae"], "uae.1"], ["Turkey 1. Lig", "tur2", [], "tur.2"], ["Israeli Premier League", "isr", [], "isr.1"],
-    ["Indian Super League", "isp", ["isl"], "ind.1"], ["Greece Super League", "gre1", ["gre"], "gre.1"], ["Azerbaijan Premier League", "aze1", ["aze"], "aze.1"],
+    ["Scottish Premiership", "scop", ["spfl"], "sco.1"], ["Challenger Pro League", "bel2", [], null], ["League One", "el1", [], "eng.3"],
+    ["UAE Pro League", "uae1", ["uae"], null], ["Turkey 1. Lig", "tur2", [], "tur.2"], ["Israeli Premier League", "isr", [], "isr.1"],
+    ["Indian Super League", "isp", ["isl"], "ind.1"], ["Greece Super League", "gre1", ["gre"], "gre.1"], ["Azerbaijan Premier League", "aze1", ["aze"], null],
     ["Women's Super League", "wsl", [], "eng.w.1"], ["SuperLiga", "rou1", ["rou"], "rou.1"], ["Serie C", "serc", [], "ita.3"],
-    ["Indonesia Liga 1", "idn1", ["idn"], "idn.1"], ["NB I", "hun", [], "hun.1"], ["A-League Men", "aus", [], "aus.1"],
-    ["League Two", "el2", [], "eng.4"], ["Liga Nacional de Guatemala", "gtm", [], "gua.1"], ["Primera Federación", "es3", [], "esp.3"],
-    ["3. Liga", "bl3", [], "ger.3"], ["Women's Super League 2", "wsl2", [], "eng.w.2"], ["Prva Liga", "hr1", ["cro"], "cro.1"],
-    ["Egyptian Premier League", "egy1", ["egy"], "egy.1"], ["Thai League 1", "tha1", ["tha"], "tha.1"], ["Liga Portugal 2", "pt2", ["por2"], "por.2"],
-    ["Botola Pro", "mar1", ["mar"], "mar.1"], ["Greek Cup", "grc", [], "gre.cup"], ["Supercoppa Italiana", "isc", [], "ita.super_cup"],
+    ["Indonesia Liga 1", "idn1", ["idn"], "idn.1"], ["NB I", "hun", [], null], ["A-League Men", "aus", [], "aus.1"],
+    ["League Two", "el2", [], "eng.4"], ["Liga Nacional de Guatemala", "gtm", [], "gua.1"], ["Primera Federación", "es3", [], null],
+    ["3. Liga", "bl3", [], null], ["Women's Super League 2", "wsl2", [], null], ["Prva Liga", "hr1", ["cro"], null],
+    ["Egyptian Premier League", "egy1", ["egy"], null], ["Thai League 1", "tha1", ["tha"], "tha.1"], ["Liga Portugal 2", "pt2", ["por2"], null],
+    ["Botola Pro", "mar1", ["mar"], null], ["Greek Cup", "grc", [], null], ["Supercoppa Italiana", "isc", [], "ita.super_cup"],
     ["Indonesia Liga 2", "idn2", [], null],
   ].map(function (a) { return { name: a[0], code: a[1], prefixes: [a[1]].concat(a[2]), espn: a[3], norm: norm(a[0]).replace(/ /g, "") }; });
   var byPrefix = {};
@@ -165,7 +165,7 @@
       var kick = parseDate(ev.startTime) || gst;
       if (!kick) return;
       var m = {
-        slug: slug, league: lg, home: parts[0].trim(), away: parts[1].trim(), title: ev.title,
+        slug: slug, seriesSlug: ev.seriesSlug || (ev.series && ev.series[0] && ev.series[0].slug) || "", league: lg, home: parts[0].trim(), away: parts[1].trim(), title: ev.title,
         time: kick, end: new Date(kick.getTime() + 2.5 * 3600e3),
         volume: Number(ev.volume) || 0, ml: parseMoneyline(ev, parts[0], parts[1]), more: null, moreState: "idle",
         espn: old[slug] ? old[slug].espn : undefined, stats: old[slug] ? old[slug].stats : null,
@@ -521,7 +521,8 @@
         }).filter(Boolean);
       });
     cache.board.set(lg, p);
-    p.catch(function (e) { S.espnErr = CL.errText(e) + " (" + lg + ")"; cache.board.delete(lg); });
+    /* A 400 means ESPN doesn't cover the league: keep the answer, no retry, no error. */
+    p.catch(function (e) { if (e && e.status === 400) return; S.espnErr = CL.errText(e) + " (" + lg + ")"; cache.board.delete(lg); });
     return p;
   }
   function scoreOf(c) {
@@ -676,16 +677,16 @@
   function loadStats(m) {
     if (m.espn !== undefined || m.statsState) return;
     var lg = m.league.espn;
-    if (!lg) { m.espn = null; m.statsState = "none"; return; }
+    if (!lg) { m.espn = null; m.statsState = "none"; fallback(m); return; }
     m.statsState = "loading";
     board(lg).then(function (evs) {
       var e = findEspn(m, evs);
       m.espn = e;
-      if (!e) { m.statsState = "none"; soon(); return; }
+      if (!e) { m.statsState = "none"; fallback(m); soon(); return; }
       espnLogos(m);
       return Promise.all([schedule(lg, e.home.id), schedule(lg, e.away.id)]).then(function (r) {
         var hs = teamStats(r[0], true), as = teamStats(r[1], false);
-        if (!hs.all || !as.all || hs.all.n < 3 || as.all.n < 3) { m.statsState = "none"; soon(); return; }
+        if (!hs.all || !as.all || hs.all.n < 3 || as.all.n < 3) { m.statsState = "none"; fallback(m); soon(); return; }
         m.stats = { home: hs, away: as, lg: lg };
         m.stats.p = model(m);
         m.statsState = "ok";
@@ -693,12 +694,16 @@
         fetchSummary(m);
       });
     }).catch(function (err) {
+      if (m.espn === undefined) m.espn = null;
+      /* HTTP 400: ESPN doesn't cover this league; not a failure. */
+      if (err && err.status === 400) { m.espnNC = true; m.statsState = "none"; fallback(m); soon(); return; }
       /* A failed fetch, not a missing match: keep the ESPN match (and its logos), flag it for Retry. */
       m.statsState = "err"; m.statsErr = CL.errText(err) + (err && err.where ? " (" + err.where + ")" : "");
-      if (m.espn === undefined) m.espn = null;
-      S.espnErr = m.statsErr; soon();
+      S.espnErr = m.statsErr; fallback(m); soon();
     });
   }
+  /* No ESPN stats: try Polymarket's resolved games (pmstats.js). */
+  function fallback(m) { if (CL.pmStats && !m.stats) CL.pmStats(m); }
   /* Retry: forget every failed ESPN lookup and fetch again. */
   function retryEspn() {
     S.espnErr = "";
@@ -708,7 +713,7 @@
   function loadStatsAll() { visible().forEach(function (m) { loadStats(m); if (m.stats && m.espn) fetchSummary(m); }); }
 
   function loadFH(m) {
-    if (!m.stats || m.fhState) return;
+    if (!m.stats || m.stats.src === "pm" || m.fhState) return;
     m.fhState = "loading"; soon();
     var lg = m.stats.lg;
     function side(t) {
@@ -722,14 +727,14 @@
     }).catch(function () { m.fhState = "err"; soon(); });
   }
   function loadDetail(m, box) {
-    if (!m.espn || !m.stats) return;
-    if (m.detail) { drawDetail(m, box); return; }
+    if (!m.stats) return;
+    if (m.detail || !m.espn || m.stats.src === "pm") { drawDetail(m, box); return; }
     box.textContent = "Fetching standings and head-to-head…";
     fetchSummary(m).then(function () { drawDetail(m, box); });
   }
   /* One ESPN summary per match gives the standings (for motivation), ranks and head-to-head. */
   function fetchSummary(m) {
-    if (m.detail) return Promise.resolve();
+    if (m.detail || m.stats.src === "pm") return Promise.resolve();
     if (m._sp) return m._sp;
     m._sp = summary(m.stats.lg, m.espn.id).then(function (j) {
       m.table = tableOf(j);
@@ -821,7 +826,7 @@
       : S.matches.length + (S.matches.length === 1 ? " game" : " games") + " (" + vis.length + " in this window)" + (moreErr ? " · goals and spread markets failed for " + moreErr + ": " + (S.moreErr || "error") : "");
     rows.push(srcRow("Polymarket", pmState, pmText, loadEvents));
     /* ESPN */
-    var withLg = vis.filter(function (m) { return m.league.espn; });
+    var withLg = vis.filter(function (m) { return m.league.espn && !m.espnNC; });
     var matched = vis.filter(function (m) { return m.espn; }).length;
     var loadingN = withLg.filter(function (m) { return m.statsState === "loading" || m.statsState == null; }).length;
     var failed = vis.filter(function (m) { return m.statsState === "err"; });
@@ -831,6 +836,7 @@
       + (vis.length - withLg.length ? " · " + (vis.length - withLg.length) + " in leagues ESPN doesn't cover" : "")
       + (failed.length ? " · " + failed.length + " failed: " + (failed[0].statsErr || S.espnErr || "error") : "");
     rows.push(srcRow("ESPN stats", esState, esText, retryEspn));
+    if (CL.pmSourceRow) rows.push(CL.pmSourceRow(vis, srcRow));
     /* Intel */
     var I = intelData(), from = CL.intelFrom === "backend" ? "Hark backend" : CL.intelFrom === "page" ? "intel.json (in page)" : "intel.json";
     var inState, inText;
@@ -901,12 +907,14 @@
   function statLine(m, tab) {
     var st = m.stats;
     if (m.statsState === "loading" || (m.statsState == null && m.league.espn)) return el("p", { class: "x-statline", text: "Fetching ESPN stats…" });
+    if (!st && m.pmState === "loading") return el("p", { class: "x-statline", text: "Fetching Polymarket results…" });
     if (!st) return el("p", { class: "x-statline" }, el("span", { class: "chip", text: "No stats" }), m.statsState === "err" ? " ESPN fetch failed: " + m.statsErr + " · Polymarket price only" : " Polymarket price only");
     var H = st.home.all, A = st.away.all, P = st.p;
     var parts = [];
     function pair(label, hv, av) { parts.push(el("span", null, label + ": ", el("b", { class: "x-ltr", text: hv }), " / ", el("b", { class: "x-ltr", text: av }), "   ")); }
     if (tab === "fh05") {
       if (st.home.fh && st.away.fh) pair("1H goal", st.home.fh.n ? pct(st.home.fh.k / st.home.fh.n) : "—", st.away.fh.n ? pct(st.away.fh.k / st.away.fh.n) : "—");
+      else if (st.src === "pm") parts.push(el("span", null, "1H goal (est.): ", el("b", { class: "x-ltr", text: pct(P.fhEst) }), "   "));
       pair("Scored", H.gf.toFixed(1), A.gf.toFixed(1));
       pair("Conceded", H.ga.toFixed(1), A.ga.toFixed(1));
       parts.push(el("span", null, "Expected goals: ", el("b", { class: "x-ltr", text: (P.lh + P.la).toFixed(2) })));
@@ -925,8 +933,8 @@
       var hv = st.home.venue, av = st.away.venue;
       if (hv && av) pair("Home win / away win", pct(hv.w), pct(av.w));
     }
-    var p = el("p", { class: "x-statline" }, el("span", { class: "x-label", text: "Home / away · last " + H.n + " and " + A.n + " games: " }), parts);
-    if (tab === "fh05" && P.fhSource !== "data") {
+    var p = el("p", { class: "x-statline" }, el("span", { class: "x-label", text: "Home / away · last " + H.n + " and " + A.n + " games" + (st.src === "pm" ? " · Source: Polymarket results" : "") + ": " }), parts);
+    if (tab === "fh05" && P.fhSource !== "data" && st.src !== "pm") {
       var b = el("button", { type: "button", class: "x-btn", text: m.fhState === "loading" ? "Fetching…" : "Fetch goal minutes (actual first half)" });
       b.disabled = m.fhState === "loading";
       b.addEventListener("click", function () { m.fhState = null; loadFH(m); });
@@ -1045,7 +1053,7 @@
     }
     box.append(el("div", { class: "x-scroll" }, el("table", { class: "x-mini" },
       el("thead", null, el("tr", null, ["Team", "Rank", "Form (5)", "For/against", "Home or away", "O1.5", "O2.5", "1H goal", "BTTS", "Won by 2+"].map(function (h) { return el("th", { scope: "col", text: h }); }))),
-      el("tbody", null, row(m.espn.home.name + " (home)", st.home, "home"), row(m.espn.away.name + " (away)", st.away, "away")))));
+      el("tbody", null, row((m.espn ? m.espn.home.name : m.home) + " (home)", st.home, "home"), row((m.espn ? m.espn.away.name : m.away) + " (away)", st.away, "away")))));
     var P = st.p;
     box.append(el("p", { class: "x-statline" }, "Stats model: home win ", el("b", { class: "x-ltr", text: pct(P.home) }), " · draw ", el("b", { class: "x-ltr", text: pct(P.draw) }), " · away win ", el("b", { class: "x-ltr", text: pct(P.away) }), " · expected goals ", el("b", { class: "x-ltr", text: P.lh.toFixed(2) + " – " + P.la.toFixed(2) })));
     if (D.h2h.length) {
@@ -1057,7 +1065,7 @@
     box.append(el("p", { class: "x-label", text: "Motivation and rest" }), mot || el("p", { class: "x-statline", text: "No standings on ESPN for this match." }));
     var I = intelOf(m);
     box.append(el("p", { class: "x-label", text: "Match intel" }), I ? intelFull(m, I) : el("p", { class: "x-statline" }, el("span", { class: "chip", text: "No intel" })));
-    box.append(el("p", { class: "fineprint", text: "Each team's last 10 completed games in this competition, from ESPN; the Home or away column = the home side's home games and the away side's away games." }));
+    box.append(el("p", { class: "fineprint", text: st.src === "pm" ? "Source: Polymarket results. Each team's last 10 resolved games in this competition; goals for/against are estimated from the result and goal-line markets." : "Each team's last 10 completed games in this competition, from ESPN; the Home or away column = the home side's home games and the away side's away games." }));
   }
 
   function renderList() {
@@ -1189,6 +1197,7 @@
   }
 
   /* ---------- Wiring ---------- */
+  CL._mk = { model: model, soon: soon, getJSON: getJSON, parseArr: parseArr, sim: sim, parseDate: parseDate, GAMMA: GAMMA };
   CL.onSlip = function () { renderList(); };
   CL.onData = function () { renderStamp(); renderList(); };
   function init() {
