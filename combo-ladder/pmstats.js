@@ -151,24 +151,30 @@
   CL.pmStats = function (m) {
     if (m.stats || m.pmState === "loading" || !m.seriesSlug) { if (!m.seriesSlug) m.pmState = "none"; return; }
     m.pmState = "loading"; K.soon();
+    /* Matches get rebuilt on refresh; write onto the current object with this slug, and the captured one too. */
+    function cur() { var c = K.matchBySlug ? K.matchBySlug(m.slug) : null; return c || m; }
+    function setPm(st) { var c = cur(); c.pmState = st; if (c !== m) m.pmState = st; }
     series(m.seriesSlug).then(function (games) {
-      if (m.stats || m.statsState === "loading" || m.statsState === "ok") { m.pmState = "none"; return; }
-      var tm = m.teams || {};
-      var hs = teamStats(games, m.home, true, tm.home && tm.home.abbr), as = teamStats(games, m.away, false, tm.away && tm.away.abbr);
-      if (!hs.all || !as.all || hs.all.n < 3 || as.all.n < 3) { m.pmState = "none"; return; }
+      var t = cur();
+      if (t.stats || t.statsState === "loading" || t.statsState === "ok") { setPm("none"); return; }
+      var tm = t.teams || {};
+      var hs = teamStats(games, t.home, true, tm.home && tm.home.abbr), as = teamStats(games, t.away, false, tm.away && tm.away.abbr);
+      if (!hs.all || !as.all || hs.all.n < 3 || as.all.n < 3) { setPm("none"); return; }
       if (!hs.fh || !as.fh) { hs.fh = null; as.fh = null; }
-      m.stats = { home: hs, away: as, lg: "pm", src: "pm" };
-      m.stats.p = K.model(m);
-      m.pmState = "ok";
-    }).catch(function () { m.pmState = "err"; }).then(function () { K.soon(); });
+      t.stats = { home: hs, away: as, lg: "pm", src: "pm" };
+      t.stats.p = K.model(t);
+      if (t !== m) m.stats = t.stats;
+      setPm("ok");
+    }).catch(function () { setPm("err"); }).then(function () { K.soon(); });
   };
 
   CL.pmSourceRow = function (vis, srcRow) {
     var n = vis.filter(function (m) { return m.stats && m.stats.src === "pm"; }).length;
     var loading = vis.filter(function (m) { return m.pmState === "loading"; }).length;
     var failed = vis.filter(function (m) { return m.pmState === "err"; }).length;
+    var noData = vis.filter(function (m) { return m.pmState === "none" && !m.stats; }).length;
     var state = loading ? "loading" : failed ? (n ? "warn" : "err") : n ? "ok" : "none";
-    var text = "Stats for " + n + (n === 1 ? " game" : " games") + (loading ? " · " + loading + " loading" : "") + (failed ? " · " + failed + " failed: " + (err || "error") : "");
+    var text = "Stats for " + n + (n === 1 ? " game" : " games") + " · " + loading + " loading · " + noData + " no data (too few games)" + (failed ? " · " + failed + " failed: " + (err || "error") : "");
     return srcRow("Polymarket results", state, text, failed ? function () {
       vis.forEach(function (m) { if (m.pmState === "err") { m.pmState = null; CL.pmStats(m); } });
     } : null);

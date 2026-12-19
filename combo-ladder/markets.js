@@ -170,6 +170,8 @@
         volume: Number(ev.volume) || 0, ml: parseMoneyline(ev, parts[0], parts[1]), more: null, moreState: "idle",
         espn: old[slug] ? old[slug].espn : undefined, stats: old[slug] ? old[slug].stats : null,
         statsState: old[slug] ? old[slug].statsState : null, fhState: old[slug] ? old[slug].fhState : null,
+        /* A "loading" pmState carries over; CL.pmStats writes its result onto the current match by slug. */
+        pmState: old[slug] ? old[slug].pmState : null,
         detail: old[slug] ? old[slug].detail : null, table: old[slug] ? old[slug].table : null,
         teams: teamsOf(ev, parts[0].trim(), parts[1].trim()), icon: CL.safeUrl(ev.icon),
       };
@@ -675,6 +677,7 @@
   }
 
   function loadStats(m) {
+    if (m.statsState === "none" && !m.stats && m.pmState !== "loading" && m.pmState !== "ok") { fallback(m); return; }
     if (m.espn !== undefined || m.statsState) return;
     var lg = m.league.espn;
     if (!lg) { m.espn = null; m.statsState = "none"; fallback(m); return; }
@@ -1197,7 +1200,8 @@
   }
 
   /* ---------- Wiring ---------- */
-  CL._mk = { model: model, soon: soon, getJSON: getJSON, parseArr: parseArr, sim: sim, parseDate: parseDate, GAMMA: GAMMA };
+  function matchBySlug(slug) { for (var i = 0; i < S.matches.length; i++) if (S.matches[i].slug === slug) return S.matches[i]; return null; }
+  CL._mk = { model: model, soon: soon, getJSON: getJSON, parseArr: parseArr, sim: sim, parseDate: parseDate, GAMMA: GAMMA, matchBySlug: matchBySlug };
   CL.onSlip = function () { renderList(); };
   CL.onData = function () { renderStamp(); renderList(); };
   function init() {
