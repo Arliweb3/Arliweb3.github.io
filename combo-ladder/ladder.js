@@ -55,8 +55,20 @@
 
   /* ---------- Team logos ---------- */
   function store(fn) { try { return fn(window.localStorage); } catch (e) { return undefined; } }
-  function tkey(s) { return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); }
-  function safeUrl(u) { u = String(u || "").trim(); return /^https:\/\/[^\s"'<>]+$/i.test(u) ? u : ""; }
+  function tkey(s) { return String(s || "").replace(/ı/g, "i").replace(/ß/g, "ss").replace(/[øØ]/g, "o").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); }
+  /* https only. Spaces and non-ASCII (".../AS Nancy-Lorraine-559c.png", ".../Sablé FC-1ffb.png") are encoded; existing %xx stays as is. */
+  function safeUrl(u) {
+    u = String(u || "").trim();
+    if (!/^https:\/\//i.test(u) || /["'<>\\`\u0000-\u001f\u007f]/.test(u)) return "";
+    try { u = encodeURI(u).replace(/%25([0-9a-f]{2})/gi, "%$1"); } catch (e) { return ""; }
+    return /^https:\/\/[^\s"'<>]+$/i.test(u) ? u : "";
+  }
+  /* Polymarket's generic "soccer ball" image is a placeholder, not the team's crest. */
+  function teamLogoUrl(u) {
+    var s = safeUrl(u);
+    return s && !/soccer(%20|\+|_|-)?ball/i.test(s) ? s : "";
+  }
+  CL.teamLogoUrl = teamLogoUrl;
   function hexColor(c) {
     c = String(c || "").trim();
     if (!/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.test(c)) return null;
@@ -71,14 +83,17 @@
   CL.safeUrl = safeUrl;
   CL.normTeam = function (t) {
     if (!t || typeof t !== "object") return null;
-    return { name: String(t.name || t.alias || "").slice(0, 100), abbr: String(t.abbreviation || t.abbr || "").slice(0, 6), logo: safeUrl(t.logo), color: hexColor(t.color) };
+    return { name: String(t.name || t.alias || "").slice(0, 100), abbr: String(t.abbreviation || t.abbr || "").slice(0, 6), logo: teamLogoUrl(t.logo), color: hexColor(t.color) };
   };
-  var REG_KEY = "combo-ladder-teams";
+  /* v2: the v1 cache could hold stale or placeholder logos, so it is cleared once. */
+  var REG_KEY = "combo-ladder-teams-v2";
+  store(function (s) { s.removeItem("combo-ladder-teams"); });
   var reg = store(function (s) { return JSON.parse(s.getItem(REG_KEY) || "{}"); }) || {};
-  if (typeof reg !== "object" || Array.isArray(reg)) reg = {};
+  if (!reg || typeof reg !== "object" || Array.isArray(reg)) reg = {};
+  /* Only a real logo is cached; an event without one never overwrites a good entry. */
   CL.registerTeam = function (name, t) {
     var k = tkey(name);
-    if (!k || !t) return;
+    if (!k || !t || !t.logo) return;
     reg[k] = { name: t.name, abbr: t.abbr, logo: t.logo, color: t.color, at: Date.now() };
   };
   CL.saveTeams = function () {
@@ -102,8 +117,13 @@
     var c = t && t.color;
     return el("span", { class: "x-logo x-logo--abbr", "aria-hidden": "true", style: c ? "background:" + c + ";color:" + inkOn(c) : null, text: abbrOf(t, name) });
   }
+  /* The current event's logo first; then ESPN's (t.espnLogo); the name cache only when neither exists. */
   CL.logo = function (t, name) {
-    t = t || CL.teamLookup(name);
+    if (!t || !t.logo) {
+      var url = t && t.espnLogo;
+      if (!url) { var c = CL.teamLookup(name); url = c && c.logo; if (!t) t = c; }
+      if (url) t = Object.assign({}, t || {}, { logo: url });
+    }
     if (t && t.logo) {
       var wrap = el("span", { class: "x-logo", "aria-hidden": "true" });
       var img = el("img", { src: t.logo, alt: "", loading: "lazy", decoding: "async", width: "24", height: "24" });
@@ -272,18 +292,45 @@
   /* Intel for standalone mode, from ./intel.json beside the page. */
   CL.localIntel = null;
   CL.intelState = "idle";
+  CL.intelErr = "";
+  CL.intelFrom = "";
+  /* One fetch failure in words: the HTTP status, a timeout, or the browser's message. */
+  CL.errText = function (e) {
+    if (!e) return "unknown error";
+    if (e.status) return "HTTP " + e.status + (e.statusText ? " " + e.statusText : "");
+    if (e.name === "AbortError") return "timed out after 15 s";
+    if (e.code && ERR[e.code]) return ERR[e.code];
+    return String(e.message || e.code || e) || "network error";
+  };
+  /* Up to two retries, after 1 s and 3 s; skip(e) true means the failure is final. */
+  CL.retry = async function (fn, skip) {
+    var waits = [1000, 3000];
+    for (var i = 0; ; i++) {
+      try { return await fn(i); } catch (e) {
+        if (i >= waits.length || (skip && skip(e))) throw e;
+        await new Promise(function (r) { setTimeout(r, waits[i]); });
+      }
+    }
+  };
   async function loadIntelFile() {
-    CL.intelState = "loading";
+    CL.intelState = "loading"; CL.intelErr = "";
+    renderAll();
     try {
-      /* Folded into the page when Hark serves it; on a static host the block is empty, so fetch the file. */
+      /* Folded into the page when Hark serves it; on a static host (GitHub) the block is empty, so fetch the file fresh. */
       var blk = document.getElementById("intel-file");
       var inline = blk && blk.textContent.trim();
       var j;
-      if (inline) j = JSON.parse(inline);
+      if (inline) { j = JSON.parse(inline); CL.intelFrom = "page"; }
       else {
-        var r = await fetch("./intel.json", { cache: "no-cache" });
-        if (!r.ok) throw new Error("HTTP " + r.status);
-        j = await r.json();
+        CL.intelFrom = "intel.json";
+        j = await CL.retry(async function () {
+          var ctl = new AbortController(), t = setTimeout(function () { ctl.abort(); }, 15000);
+          try {
+            var r = await fetch("./intel.json?v=" + Date.now(), { cache: "no-store", signal: ctl.signal });
+            if (!r.ok) { var er = new Error("HTTP " + r.status); er.status = r.status; er.statusText = r.statusText; throw er; }
+            return await r.json();
+          } finally { clearTimeout(t); }
+        }, function (e) { return e.status === 404 || e instanceof SyntaxError; });
       }
       var fx = j && Array.isArray(j.fixtures) ? j.fixtures.filter(function (f) { return f && typeof f === "object" && f.home && f.away && f.date; }) : [];
       CL.localIntel = fx.length ? { updatedAt: j.updatedAt || null, source: lstr(j.source, 100) || "API-Football (api-sports.io)", fixtures: fx } : null;
@@ -291,10 +338,32 @@
     } catch (e) {
       CL.localIntel = null;
       CL.intelState = "err";
+      CL.intelErr = "intel.json: " + (e && e.status === 404 ? "not found (HTTP 404)" : e instanceof SyntaxError ? "not valid JSON" : CL.errText(e));
     }
     if (CL.isLocal() && CL.data) CL.data.intel = CL.localIntel;
     renderAll();
   }
+  function intelFromData() {
+    var I = CL.data && CL.data.intel;
+    CL.intelState = I && Array.isArray(I.fixtures) && I.fixtures.length ? "ok" : "empty";
+    CL.intelErr = "";
+  }
+  /* Hark mode: intel comes with the backend's load, retried on passing failures. */
+  async function loadHark() {
+    CL.intelFrom = "backend";
+    CL.intelState = "loading"; CL.intelErr = "";
+    renderAll();
+    var r = await CL.retry(function () { return Hark.app.load(); }, function (e) { return e && (e.code === "sign_in" || e.code === "not_viewer" || e.code === "daily_limit"); });
+    if (r && r.outcome === "saved") { CL.data = r.data; intelFromData(); flash("ladder", ""); renderAll(); return; }
+    CL.intelState = "err";
+    CL.intelErr = r && r.outcome === "refused" ? r.refusal || "The request was declined." : "Not loaded; try again.";
+    flash("ladder", CL.intelErr, true);
+    renderAll();
+  }
+  CL.reloadIntel = function () {
+    if (CL.mode === "hark") return loadHark().catch(function (e) { CL.intelState = "err"; CL.intelErr = "Hark backend: " + CL.errText(e); renderAll(); });
+    return loadIntelFile();
+  };
 
   function exportData() {
     var db = Local.read();
@@ -382,7 +451,7 @@
     if (btn) btn.disabled = true;
     try {
       var r = action ? await be.run(action, input) : await be.load();
-      if (r.outcome === "saved") { CL.data = r.data; flash(where, ""); renderAll(); return true; }
+      if (r.outcome === "saved") { CL.data = r.data; if (CL.mode === "hark") intelFromData(); flash(where, ""); renderAll(); return true; }
       if (r.outcome === "refused") { flash(where, r.refusal || "The request was declined.", true); return false; }
       flash(where, "Not saved; try again.", true);
       return false;
@@ -754,15 +823,11 @@
   async function init() {
     if (!(window.Hark && window.Hark.app)) { goLocal(); return; }
     CL.mode = "hark";
-    renderAll();
     try {
-      var r = await Hark.app.load();
-      if (r && r.outcome === "saved") { CL.data = r.data; flash("ladder", ""); renderAll(); return; }
-      if (r && r.outcome === "refused") { flash("ladder", r.refusal || "The request was declined.", true); return; }
-      flash("ladder", "Not saved; try again.", true);
+      await loadHark();
     } catch (e) {
       /* Known Hark answers keep Hark mode; anything else means no backend. */
-      if (e && ERR[e.code]) { flash("ladder", ERR[e.code], true); return; }
+      if (e && ERR[e.code]) { CL.intelState = "err"; CL.intelErr = "Hark backend: " + ERR[e.code]; flash("ladder", ERR[e.code], true); renderAll(); return; }
       goLocal();
     }
   }

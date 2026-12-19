@@ -45,8 +45,12 @@
   CL.state = S;
   var cache = { json: new Map(), sched: new Map(), board: new Map(), fh: new Map(), summary: new Map() };
 
+  /* Accents and Turkish letters fold to ASCII (ç ğ ı İ ş ö ü); dotted short forms such as "S.K." or "F.C." become "sk", "fc". */
   function norm(s) {
-    return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    return String(s || "").replace(/ı/g, "i").replace(/İ/g, "I").replace(/ß/g, "ss").replace(/[øØ]/g, "o").replace(/[æÆ]/g, "ae").replace(/[đĐ]/g, "d").replace(/[łŁ]/g, "l")
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+      .replace(/(^|[^a-z0-9])([a-z])\.\s?([a-z])\.?(?=[^a-z0-9]|$)/g, "$1$2$3")
+      .replace(/[^a-z0-9]+/g, " ").trim();
   }
   var STOP = { fc: 1, cf: 1, afc: 1, sc: 1, ac: 1, as: 1, club: 1, de: 1, the: 1, cd: 1, ud: 1, sd: 1, rc: 1, real: 0, fk: 1, sk: 1, if: 1, bk: 1, calcio: 1, vs: 1, and: 1 };
   function toks(s) { return norm(s).split(" ").filter(function (t) { return t && !STOP[t] && !/^\d+$/.test(t); }); }
@@ -79,17 +83,19 @@
     return j;
   }
 
+  /* Each fetch is retried twice (after 1 s, then 3 s) before it counts as failed; a 400 or 404 is final. */
+  function finalErr(e) { return e && (e.status === 400 || e.status === 404); }
   async function getJSON(url, useCache) {
     if (useCache && cache.json.has(url)) return cache.json.get(url);
-    var p = (async function () {
+    var p = CL.retry(async function () {
       var ctl = new AbortController();
       var t = setTimeout(function () { ctl.abort(); }, 15000);
       try {
         var r = await fetch(url, { signal: ctl.signal });
-        if (!r.ok) { var e = new Error("HTTP " + r.status); e.status = r.status; throw e; }
+        if (!r.ok) { var e = new Error("HTTP " + r.status); e.status = r.status; e.statusText = r.statusText; throw e; }
         return await r.json();
       } finally { clearTimeout(t); }
-    })();
+    }, finalErr);
     if (useCache) { cache.json.set(url, p); p.catch(function () { cache.json.delete(url); }); }
     return p;
   }
@@ -124,20 +130,23 @@
 
   /* ---------- Polymarket ---------- */
   async function loadEvents() {
-    S.loading = true; S.error = ""; renderStamp(); renderList();
-    var now = new Date(), max = new Date(now.getTime() + 48 * 3600e3);
+    S.loading = true; S.error = ""; S.pmErr = ""; renderStamp(); renderList();
+    /* The endDate filter only bounds the query (with 24 h of slack); kickoff comes from startTime. */
+    var now = Date.now(), min = new Date(now - 3 * 3600e3), max = new Date(now + 72 * 3600e3);
     var all = [];
     try {
-      for (var off = 0; off < 1000; off += 50) {
-        var url = GAMMA + "?tag_slug=soccer&closed=false&limit=50&offset=" + off + "&end_date_min=" + encodeURIComponent(now.toISOString()) + "&end_date_max=" + encodeURIComponent(max.toISOString());
+      /* Gamma rejects limit above 50 without gzip, so page with offset. */
+      for (var off = 0; off < 1500; off += 50) {
+        var url = GAMMA + "?tag_slug=soccer&closed=false&limit=50&offset=" + off + "&end_date_min=" + encodeURIComponent(min.toISOString()) + "&end_date_max=" + encodeURIComponent(max.toISOString());
         var page = await getJSON(url, false);
-        if (!Array.isArray(page)) break;
+        if (!Array.isArray(page)) { var be = new Error("unexpected response (not a list of events)"); throw be; }
         all = all.concat(page);
         if (page.length < 50) break;
       }
     } catch (e) {
       S.loading = false;
-      S.error = "Couldn't fetch matches from Polymarket (" + (e.status ? "error " + e.status : "check your internet connection") + "). Press \u201cRefresh prices\u201d to try again.";
+      S.pmErr = CL.errText(e) + (all.length ? " after " + all.length + " events" : "");
+      S.error = "Couldn't fetch matches from Polymarket (" + S.pmErr + "). Press \u201cRetry\u201d under Data sources or \u201cRefresh prices\u201d.";
       renderStamp(); renderList(); return;
     }
     var more = {}, old = {};
@@ -151,18 +160,20 @@
       if (!lg) return;
       var parts = String(ev.title || "").split(/\s+vs\.?\s+/i);
       if (parts.length !== 2) return;
-      var mk0 = (ev.markets || [])[0] || {};
-      var kick = parseDate(mk0.gameStartTime) || parseDate(ev.startTime) || parseDate(ev.endDate);
+      /* Kickoff: event.startTime, else a market's gameStartTime; never endDate. */
+      var gst = (ev.markets || []).map(function (mk) { return parseDate(mk.gameStartTime); }).filter(Boolean)[0];
+      var kick = parseDate(ev.startTime) || gst;
       if (!kick) return;
       var m = {
         slug: slug, league: lg, home: parts[0].trim(), away: parts[1].trim(), title: ev.title,
-        time: kick, end: parseDate(ev.endDate) || kick,
+        time: kick, end: new Date(kick.getTime() + 2.5 * 3600e3),
         volume: Number(ev.volume) || 0, ml: parseMoneyline(ev, parts[0], parts[1]), more: null, moreState: "idle",
         espn: old[slug] ? old[slug].espn : undefined, stats: old[slug] ? old[slug].stats : null,
         statsState: old[slug] ? old[slug].statsState : null, fhState: old[slug] ? old[slug].fhState : null,
         detail: old[slug] ? old[slug].detail : null, table: old[slug] ? old[slug].table : null,
         teams: teamsOf(ev, parts[0].trim(), parts[1].trim()), icon: CL.safeUrl(ev.icon),
       };
+      if (m.espn) espnLogos(m);
       CL.registerTeam(m.home, m.teams.home);
       CL.registerTeam(m.away, m.teams.away);
       if (m.statsState === "loading") { m.statsState = null; m.espn = undefined; }
@@ -178,18 +189,35 @@
     loadStatsAll();
   }
 
-  /* The event's teams array, matched to the title's sides by name, then by ordering. */
+  /* The event's teams array: Polymarket's ordering ("home"/"away") decides the side; names only when ordering is missing. */
   function teamsOf(ev, home, away) {
     var out = { home: null, away: null }, rest = [];
     (Array.isArray(ev.teams) ? ev.teams : []).forEach(function (t) {
       var o = CL.normTeam(t);
       if (!o) return;
-      var sh = Math.max(sim(t.name, home), sim(t.alias, home)), sa = Math.max(sim(t.name, away), sim(t.alias, away));
-      var side = sh > sa ? "home" : sa > sh ? "away" : t.ordering === "home" || t.ordering === "away" ? t.ordering : null;
+      var ord = String(t.ordering || "").toLowerCase(), side = null;
+      if (ord === "home" || ord === "away") side = ord;
+      else {
+        var sh = Math.max(sim(t.name, home), sim(t.alias, home)), sa = Math.max(sim(t.name, away), sim(t.alias, away));
+        side = sh > sa ? "home" : sa > sh ? "away" : null;
+      }
       if (side && !out[side]) out[side] = o; else rest.push(o);
     });
     rest.forEach(function (o) { if (!out.home) out.home = o; else if (!out.away) out.away = o; });
     return out;
+  }
+  /* ESPN's crest for a side whose Polymarket logo is missing, once the match is found on ESPN. */
+  function espnLogos(m) {
+    var e = m.espn;
+    if (!e) return;
+    ["home", "away"].forEach(function (side) {
+      var name = m[side];
+      var pick = Math.max(sim(name, e.home.name), sim(name, e.home.short)) >= Math.max(sim(name, e.away.name), sim(name, e.away.short)) ? e.home : e.away;
+      var url = CL.safeUrl(pick.logo);
+      if (!url) return;
+      if (!m.teams[side]) m.teams[side] = { name: name, abbr: pick.abbr || "", logo: "", color: null };
+      m.teams[side].espnLogo = url;
+    });
   }
 
   function parseMoneyline(ev, home, away) {
@@ -245,7 +273,7 @@
         m.more = Array.isArray(arr) && arr[0] ? parseMore(arr[0], m) : { o15: null, o25: null, fh05: null, spreads: [] };
         m.moreState = "ok"; soon();
       })
-      .catch(function () { m.moreState = "err"; soon(); });
+      .catch(function (e) { m.moreState = "err"; S.moreErr = CL.errText(e); soon(); });
   }
 
   /* ---------- Legs per match ---------- */
@@ -308,23 +336,41 @@
     });
     return { f: f, hName: hName, aName: aName, inj: inj, pred: pr, pc: pc, cmp: cmp };
   }
-  /* Kickoff within 3 hours, and both teams share a name token. */
+  /* Women's and youth sides stay apart from senior teams: "W" and "U19"/"U23" must agree on both sides. */
+  var QUAL = { w: "w", women: "w", womens: "w", woman: "w", ladies: "w", femenino: "w", feminino: "w", feminine: "w", feminin: "w", fem: "w", frauen: "w", wfc: "w", kadin: "w" };
+  var WOMEN_RE = /women|wsl|femen|femin|frauen|ladies|kad[iı]n/i;
+  function isQual(t) { return !!QUAL[t] || /^u\d{2}$/.test(t); }
+  function quals(s, women) {
+    var q = {};
+    norm(s).split(" ").forEach(function (t) { if (QUAL[t]) q[QUAL[t]] = 1; else if (/^u\d{2}$/.test(t)) q[t] = 1; });
+    if (women) q.w = 1;
+    return Object.keys(q).sort().join(",");
+  }
+  function bare(s) { return norm(s).split(" ").filter(function (t) { return t && !isQual(t); }).join(" "); }
+  function teamSim(a, b, wa, wb) { return quals(a, wa) !== quals(b, wb) ? 0 : sim(bare(a), bare(b)); }
+  /* Kickoff within 3 hours and both teams share a name token; or within 6 hours (API-Football and Polymarket
+     times can differ) when both names match on whole tokens. */
   function intelOf(m) {
     var I = intelData();
     if (!I) return null;
     var key = I.updatedAt + ":" + I.fixtures.length;
     if (m._ik === key) return m._ix;
-    var best = null, bs = 0, t = m.time.getTime();
+    var best = null, bs = 0, t = m.time.getTime(), mw = WOMEN_RE.test(m.league.name);
     I.fixtures.forEach(function (f) {
       var d = parseDate(f.date);
-      if (!d || Math.abs(d.getTime() - t) > 3 * 3600e3) return;
-      var sh = sim(m.home, f.home), sa = sim(m.away, f.away), flip = false;
-      if (!(sh > 0 && sa > 0)) {
-        var xh = sim(m.home, f.away), xa = sim(m.away, f.home);
-        if (!(xh > 0 && xa > 0)) return;
+      if (!d) return;
+      var dh = Math.abs(d.getTime() - t) / 3600e3;
+      if (dh > 6) return;
+      var fw = f.league ? WOMEN_RE.test(f.league) : mw;
+      var need = dh <= 3 ? 0 : 0.5;
+      var sh = teamSim(m.home, f.home, mw, fw), sa = teamSim(m.away, f.away, mw, fw), flip = false;
+      if (!(sh > need && sa > need)) {
+        var xh = teamSim(m.home, f.away, mw, fw), xa = teamSim(m.away, f.home, mw, fw);
+        if (!(xh > need && xa > need)) return;
         sh = xh; sa = xa; flip = true;
       }
-      if (sh + sa > bs) { bs = sh + sa; best = { f: f, flip: flip }; }
+      var sc = sh + sa - dh * 0.05;
+      if (sc > bs) { bs = sc; best = { f: f, flip: flip }; }
     });
     m._ik = key;
     m._ix = best ? buildIntel(best.f, best.flip) : null;
@@ -457,19 +503,25 @@
     var p = Promise.all(days.map(function (d) {
       return queued(function () { return getJSON(ESPN + lg + "/scoreboard?dates=" + d, false); }).catch(function (e) { return { events: [], err: e }; });
     })).then(function (pages) {
-        if (pages.every(function (pg) { return pg.err; })) throw new Error("no league");
+        var bad = pages.filter(function (pg) { return pg.err; });
+        if (bad.length === pages.length) { var be = bad[0].err; be.where = lg + " scoreboard"; throw be; }
         var evs = [], seen = {};
         pages.forEach(function (pg) { (pg.events || []).forEach(function (ev) { if (!seen[ev.id]) { seen[ev.id] = 1; evs.push(ev); } }); });
+        function side(x) {
+          var t = x.team || {};
+          var logo = t.logo || (Array.isArray(t.logos) && t.logos[0] && t.logos[0].href) || "";
+          return { id: t.id, name: t.displayName, short: t.shortDisplayName, abbr: t.abbreviation || "", logo: logo };
+        }
         return evs.map(function (ev) {
           var c = (ev.competitions || [])[0] || {};
           var h = (c.competitors || []).find(function (x) { return x.homeAway === "home"; });
           var w = (c.competitors || []).find(function (x) { return x.homeAway === "away"; });
           if (!h || !w) return null;
-          return { id: ev.id, date: parseDate(ev.date) || new Date(0), home: { id: h.team.id, name: h.team.displayName, short: h.team.shortDisplayName }, away: { id: w.team.id, name: w.team.displayName, short: w.team.shortDisplayName } };
+          return { id: ev.id, date: parseDate(ev.date) || new Date(0), home: side(h), away: side(w) };
         }).filter(Boolean);
       });
     cache.board.set(lg, p);
-    p.catch(function () {});
+    p.catch(function (e) { S.espnErr = CL.errText(e) + " (" + lg + ")"; cache.board.delete(lg); });
     return p;
   }
   function scoreOf(c) {
@@ -630,6 +682,7 @@
       var e = findEspn(m, evs);
       m.espn = e;
       if (!e) { m.statsState = "none"; soon(); return; }
+      espnLogos(m);
       return Promise.all([schedule(lg, e.home.id), schedule(lg, e.away.id)]).then(function (r) {
         var hs = teamStats(r[0], true), as = teamStats(r[1], false);
         if (!hs.all || !as.all || hs.all.n < 3 || as.all.n < 3) { m.statsState = "none"; soon(); return; }
@@ -639,7 +692,18 @@
         soon();
         fetchSummary(m);
       });
-    }).catch(function () { m.espn = null; m.statsState = "none"; soon(); });
+    }).catch(function (err) {
+      /* A failed fetch, not a missing match: keep the ESPN match (and its logos), flag it for Retry. */
+      m.statsState = "err"; m.statsErr = CL.errText(err) + (err && err.where ? " (" + err.where + ")" : "");
+      if (m.espn === undefined) m.espn = null;
+      S.espnErr = m.statsErr; soon();
+    });
+  }
+  /* Retry: forget every failed ESPN lookup and fetch again. */
+  function retryEspn() {
+    S.espnErr = "";
+    S.matches.forEach(function (m) { if (m.statsState === "err") { m.statsState = null; m.espn = undefined; m.stats = null; } });
+    loadStatsAll(); renderList();
   }
   function loadStatsAll() { visible().forEach(function (m) { loadStats(m); if (m.stats && m.espn) fetchSummary(m); }); }
 
@@ -727,24 +791,61 @@
     n.className = "x-msg";
     var nv = visible().length;
     n.textContent = S.stamp ? "Prices as of " + sFmt.format(S.stamp) + " Tehran · " + nv + (nv === 1 ? " match" : " matches") + " in the selected window" : "";
-    renderIntelStamp();
+    renderSources();
   }
-  function renderIntelStamp() {
-    var n = document.getElementById("intel-stamp");
-    if (!n) return;
-    var I = intelData();
-    if (!I) {
-      if (CL.isLocal()) {
-        n.textContent = CL.intelState === "loading" || CL.intelState === "idle" ? "Loading match intel from intel.json…"
-          : CL.intelState === "empty" ? "intel.json has no fixtures yet; games show \u201cNo intel\u201d."
-          : "No intel.json found next to this page; games show \u201cNo intel\u201d.";
-        return;
-      }
-      n.textContent = CL.hasApp() ? (CL.data ? "No match intel stored yet; games show \u201cNo intel\u201d." : "Loading match intel…") : "Loading match intel…";
-      return;
+
+  /* Data sources: one row each for Polymarket, ESPN and intel, with the real error and a Retry. */
+  function srcRow(name, state, text, onRetry) {
+    var btn = null;
+    if (onRetry) {
+      btn = el("button", { type: "button", class: "x-btn", text: "Retry" });
+      btn.disabled = state === "loading";
+      btn.addEventListener("click", onRetry);
     }
-    var vis = visible(), hit = vis.filter(function (m) { return intelOf(m); }).length;
-    n.textContent = intelStampText() + " · " + hit + " of " + vis.length + " matches matched";
+    var label = { ok: "OK", loading: "Loading", err: "Failed", warn: "Partial", none: "No data" }[state];
+    return el("li", { class: "x-src" },
+      el("span", { class: "x-src__name" }, el("span", { class: "x-st " + (state === "ok" ? "x-st--ok" : state === "err" ? "x-st--out" : state === "loading" ? "x-st--wait" : state === "warn" ? "x-st--doubt" : ""), text: label }), el("b", { text: name })),
+      el("span", { class: "x-src__text" + (state === "err" ? " x-msg--err" : ""), text: text }),
+      btn);
+  }
+  function renderSources() {
+    var box = document.getElementById("sources");
+    if (!box) return;
+    var vis = visible(), rows = [];
+    /* Polymarket */
+    var moreErr = S.matches.filter(function (m) { return m.moreState === "err"; }).length;
+    var pmState = S.loading ? "loading" : S.pmErr ? "err" : !S.stamp ? "loading" : moreErr ? "warn" : "ok";
+    var pmText = S.loading ? "Fetching events from gamma-api.polymarket.com…"
+      : S.pmErr ? S.pmErr
+      : !S.stamp ? "Waiting…"
+      : S.matches.length + (S.matches.length === 1 ? " game" : " games") + " (" + vis.length + " in this window)" + (moreErr ? " · goals and spread markets failed for " + moreErr + ": " + (S.moreErr || "error") : "");
+    rows.push(srcRow("Polymarket", pmState, pmText, loadEvents));
+    /* ESPN */
+    var withLg = vis.filter(function (m) { return m.league.espn; });
+    var matched = vis.filter(function (m) { return m.espn; }).length;
+    var loadingN = withLg.filter(function (m) { return m.statsState === "loading" || m.statsState == null; }).length;
+    var failed = vis.filter(function (m) { return m.statsState === "err"; });
+    var esState = !S.stamp || S.pmErr && !S.matches.length ? "none" : loadingN ? "loading" : failed.length ? (matched ? "warn" : "err") : matched ? "ok" : "none";
+    var esText = !S.stamp ? "Starts after Polymarket loads" : "Matched " + matched + " of " + vis.length + (vis.length === 1 ? " game" : " games")
+      + (loadingN ? " · " + loadingN + " loading" : "")
+      + (vis.length - withLg.length ? " · " + (vis.length - withLg.length) + " in leagues ESPN doesn't cover" : "")
+      + (failed.length ? " · " + failed.length + " failed: " + (failed[0].statsErr || S.espnErr || "error") : "");
+    rows.push(srcRow("ESPN stats", esState, esText, retryEspn));
+    /* Intel */
+    var I = intelData(), from = CL.intelFrom === "backend" ? "Hark backend" : CL.intelFrom === "page" ? "intel.json (in page)" : "intel.json";
+    var inState, inText;
+    if (CL.intelState === "err") { inState = "err"; inText = CL.intelErr || "failed to load"; }
+    else if (CL.intelState === "loading" || CL.intelState === "idle" || !CL.mode) { inState = "loading"; inText = "Loading match intel from " + from + "…"; }
+    else if (!I) { inState = "none"; inText = from + ": no fixtures stored yet; games show \u201cNo intel\u201d"; }
+    else {
+      var hit = vis.filter(function (m) { return intelOf(m); }).length, d = parseDate(I.updatedAt);
+      inState = hit ? "ok" : "none";
+      inText = I.fixtures.length + (I.fixtures.length === 1 ? " fixture" : " fixtures") + " · updated " + (d ? iFmt.format(d) + " Tehran" : "—") + " · "
+        + (hit ? hit + " of " + vis.length + " games matched" : "none for these games");
+    }
+    rows.push(srcRow("Intel", inState, inText, CL.reloadIntel ? function () { CL.reloadIntel(); } : null));
+    box.textContent = "";
+    box.append(el("ul", { class: "x-sources", "aria-live": "polite" }, rows));
   }
 
   function renderLeagues() {
@@ -800,7 +901,7 @@
   function statLine(m, tab) {
     var st = m.stats;
     if (m.statsState === "loading" || (m.statsState == null && m.league.espn)) return el("p", { class: "x-statline", text: "Fetching ESPN stats…" });
-    if (!st) return el("p", { class: "x-statline" }, el("span", { class: "chip", text: "No stats" }), " Polymarket price only");
+    if (!st) return el("p", { class: "x-statline" }, el("span", { class: "chip", text: "No stats" }), m.statsState === "err" ? " ESPN fetch failed: " + m.statsErr + " · Polymarket price only" : " Polymarket price only");
     var H = st.home.all, A = st.away.all, P = st.p;
     var parts = [];
     function pair(label, hv, av) { parts.push(el("span", null, label + ": ", el("b", { class: "x-ltr", text: hv }), " / ", el("b", { class: "x-ltr", text: av }), "   ")); }
@@ -962,6 +1063,7 @@
   function renderList() {
     var box = document.getElementById("market-list");
     if (!box) return;
+    renderSources();
     box.textContent = "";
     if (S.loading && !S.matches.length) { box.append(el("p", { class: "x-msg", text: "Loading matches…" })); return; }
     if (S.error && !S.matches.length) { box.append(el("p", { class: "x-msg x-msg--err", text: S.error })); return; }
