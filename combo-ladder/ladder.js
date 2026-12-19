@@ -333,7 +333,8 @@
         }, function (e) { return e.status === 404 || e instanceof SyntaxError; });
       }
       var fx = j && Array.isArray(j.fixtures) ? j.fixtures.filter(function (f) { return f && typeof f === "object" && f.home && f.away && f.date; }) : [];
-      CL.localIntel = fx.length ? { updatedAt: j.updatedAt || null, source: lstr(j.source, 100) || "API-Football (api-sports.io)", fixtures: fx } : null;
+      var tb = j && j.tables && typeof j.tables === "object" && !Array.isArray(j.tables) ? j.tables : null;
+      CL.localIntel = fx.length || tb ? { updatedAt: j.updatedAt || null, source: lstr(j.source, 100) || "API-Football (api-sports.io)", fixtures: fx, tables: tb, tablesUpdatedAt: j.tablesUpdatedAt || null } : null;
       CL.intelState = fx.length ? "ok" : "empty";
     } catch (e) {
       CL.localIntel = null;

@@ -398,8 +398,65 @@
     } catch (e) {}
     return out;
   }
+  /* Wikipedia tables (from intel) for leagues without ESPN standings; teams found by sim() ≥ 0.6. */
+  var TOP_RE = /promot|champions|qualif|title|play-off/i, DROP_RE = /relegat/i;
+  function wikiTables() { var d = CL.data, I = d && d.intel; return I && I.tables && typeof I.tables === "object" ? I.tables : null; }
+  function wikiOf(m) {
+    if (m.table && m.table.length) return null;
+    var T = wikiTables(), t = T && T[m.league.code];
+    if (!t || !Array.isArray(t.rows) || !t.rows.length) return null;
+    if (m._wk === t) return m._wx;
+    var rows = t.rows.slice().sort(function (a, b) { return a.rank - b.rank || b.pts - a.pts; });
+    function find(name) {
+      var best = null, bs = 0;
+      rows.forEach(function (r) { var s = sim(r.team, name); if (s > bs) { bs = s; best = r; } });
+      return bs >= 0.6 ? best : null;
+    }
+    m._wk = t;
+    m._wx = { rows: rows, home: find(m.home), away: find(m.away) };
+    return m._wx;
+  }
+  function wikiStamp() {
+    var I = CL.data && CL.data.intel, d = I && parseDate(I.tablesUpdatedAt);
+    return "Table: Wikipedia · updated " + (d ? iFmt.format(d) + " Tehran" : "—");
+  }
+  function zoneOf(r) { var z = r.zone || ""; return DROP_RE.test(z) ? "drop" : TOP_RE.test(z) ? "top" : ""; }
+  function wikiMotivation(W, row) {
+    var rows = W.rows, n = rows.length, r = rows.indexOf(row) + 1, p = row.pts;
+    if (n < 8) return null;
+    var note = "#" + r + " · " + p + " pts · " + row.p + " played";
+    var c = [{ label: "Mid-table", score: 25 }];
+    var g1 = rows[0].pts - p;
+    if (r === 1) c.push({ label: "Title race", score: p - rows[1].pts <= 6 ? 95 : 80 });
+    else if (g1 <= 6) c.push({ label: "Title race", score: 92 - g1 * 3 });
+    /* Top zone: the last top-zone row in the upper half; gap to it, or cushion over the first row below it. */
+    var topIdx = -1;
+    rows.forEach(function (x, i) { if (i < n / 2 && zoneOf(x) === "top") topIdx = i; });
+    if (topIdx >= 0 && topIdx + 1 < n) {
+      var lbl = rows.slice(0, topIdx + 1).some(function (x) { return /promot/i.test(x.zone || ""); }) ? "Promotion race" : "Europe race";
+      if (r - 1 <= topIdx) { var me = p - rows[topIdx + 1].pts; c.push({ label: lbl, score: me <= 4 ? 80 - me * 2 : 60 }); note += " · " + me + " pts clear of the top zone's edge"; }
+      else { var gt = rows[topIdx].pts - p; if (gt <= 4) c.push({ label: lbl, score: 78 - gt * 3 }); note += " · " + gt + " pts off the top zone"; }
+    }
+    /* Drop zone: the first drop-zone row in the lower half. */
+    var dropIdx = -1;
+    rows.forEach(function (x, i) { if (dropIdx < 0 && i >= n / 2 && zoneOf(x) === "drop") dropIdx = i; });
+    if (dropIdx > 0) {
+      if (r - 1 >= dropIdx) { var gs = rows[dropIdx - 1].pts - p; c.push({ label: "Relegation fight", score: 95 - Math.min(25, gs * 2) }); note += " · " + gs + " pts from safety"; }
+      else { var cu = p - rows[dropIdx].pts; if (cu <= 4) c.push({ label: "Relegation fight", score: 88 - cu * 4 }); note += " · " + cu + " pts above the drop"; }
+    }
+    if (r > 1) note += " · " + g1 + " pts off top";
+    c.sort(function (a, b) { return b.score - a.score; });
+    var best = c[0];
+    if (best.label === "Mid-table") best = { label: "Mid-table", score: 25, sub: "nothing to play for" };
+    best.note = note;
+    best.wiki = true;
+    best.score = Math.round(Math.max(0, Math.min(100, best.score)));
+    return best;
+  }
   function motivationOf(m, side) {
     if (CUP_RE.test(m.league.name)) return { label: "Cup knockout", score: 90, note: "cup competition" };
+    var W = wikiOf(m);
+    if (W) return W[side] ? wikiMotivation(W, W[side]) : null;
     if (!m.table || !m.espn) return null;
     var team = m.espn[side], grp = null, row = null;
     m.table.forEach(function (g) {
@@ -853,6 +910,10 @@
         + (hit ? hit + " of " + vis.length + " games matched" : "none for these games");
     }
     rows.push(srcRow("Intel", inState, inText, CL.reloadIntel ? function () { CL.reloadIntel(); } : null));
+    /* Wikipedia tables */
+    var WT = wikiTables(), nL = WT ? Object.keys(WT).length : 0;
+    var wHit = vis.filter(function (m) { var W = wikiOf(m); return W && (W.home || W.away); }).length;
+    rows.push(srcRow("Tables (Wikipedia)", nL ? (wHit ? "ok" : "none") : "none", nL + (nL === 1 ? " league" : " leagues") + " · " + wHit + (wHit === 1 ? " game" : " games") + " matched"));
     box.textContent = "";
     box.append(el("ul", { class: "x-sources", "aria-live": "polite" }, rows));
   }
@@ -964,10 +1025,13 @@
     function one(name, mo, r, t) {
       return el("span", null, CL.team(name, t), ": ",
         mo ? el("b", null, mo.label + " " + mo.score) : "—",
+        mo && mo.wiki ? el("small", null, " (" + mo.note + ")") : null,
         r != null ? " · rest " + Math.floor(r) + " d" : "",
         r != null && r < 3 ? el("span", { class: "chip", text: "Fatigue" }) : null);
     }
-    return el("p", { class: "x-statline x-row" }, el("span", { class: "x-label", text: "Motivation (0–100)" }), one(m.home, mh, rh, m.teams.home), one(m.away, ma, ra, m.teams.away));
+    var wk = (mh && mh.wiki) || (ma && ma.wiki);
+    return el("p", { class: "x-statline x-row" }, el("span", { class: "x-label", text: "Motivation (0–100)" }), one(m.home, mh, rh, m.teams.home), one(m.away, ma, ra, m.teams.away),
+      wk ? el("span", { class: "x-msg", text: wikiStamp() }) : null);
   }
   function injList(name, list, t) {
     var ul = el("ul", { class: "x-inj" });
@@ -1041,10 +1105,10 @@
   }
   function drawDetail(m, box) {
     box.textContent = "";
-    var st = m.stats, D = m.detail || { pos: {}, h2h: [] };
+    var st = m.stats, D = m.detail || { pos: {}, h2h: [] }, W = wikiOf(m);
     function row(label, t, side) {
       var a = t.all, v = t.venue;
-      var pos = D.pos[side];
+      var pos = D.pos[side] || (W && W[side] ? { rank: W[side].rank, pts: W[side].pts } : null);
       return el("tr", null, el("th", { scope: "row" }, el("span", { class: "x-team" }, CL.logo(m.teams[side], m[side]), el("bdi", null, label))),
         el("td", null, pos ? "#" + pos.rank + (pos.pts != null ? " · " + pos.pts + " pts" : "") : "—"),
         el("td", { class: "x-ltr" }, t.form || "—"),
@@ -1057,6 +1121,7 @@
     box.append(el("div", { class: "x-scroll" }, el("table", { class: "x-mini" },
       el("thead", null, el("tr", null, ["Team", "Rank", "Form (5)", "For/against", "Home or away", "O1.5", "O2.5", "1H goal", "BTTS", "Won by 2+"].map(function (h) { return el("th", { scope: "col", text: h }); }))),
       el("tbody", null, row((m.espn ? m.espn.home.name : m.home) + " (home)", st.home, "home"), row((m.espn ? m.espn.away.name : m.away) + " (away)", st.away, "away")))));
+    if (W && (W.home || W.away)) box.append(el("p", { class: "x-msg", text: wikiStamp() }));
     var P = st.p;
     box.append(el("p", { class: "x-statline" }, "Stats model: home win ", el("b", { class: "x-ltr", text: pct(P.home) }), " · draw ", el("b", { class: "x-ltr", text: pct(P.draw) }), " · away win ", el("b", { class: "x-ltr", text: pct(P.away) }), " · expected goals ", el("b", { class: "x-ltr", text: P.lh.toFixed(2) + " – " + P.la.toFixed(2) })));
     if (D.h2h.length) {
