@@ -16,22 +16,44 @@
   function won(mk, i) { return String(arr(mk.outcomePrices)[i]) === "1"; }
   function sideOf(txt, g) { return sim(txt, g.home) >= sim(txt, g.away) ? "home" : "away"; }
 
-  /* One page of a series' resolved games, parsed into results. Cached per seriesSlug. */
+  /* Up to 8 pages of a series' resolved events, fetched in order; stops at a short page or events older than 150 days. */
+  var PAGE = 50, PAGES = 8, MAX_AGE = 150 * 864e5;
+  function fetchAll(slug) {
+    var all = [];
+    function page(i) {
+      var url = K.GAMMA + "?series_slug=" + encodeURIComponent(slug) + "&closed=true&limit=" + PAGE + "&offset=" + (i * PAGE) + "&order=endDate&ascending=false";
+      return queued(function () { return K.getJSON(url, true); }).then(function (evs) {
+        if (!Array.isArray(evs)) throw new Error("unexpected response");
+        all = all.concat(evs);
+        if (evs.length < PAGE || i + 1 >= PAGES) return all;
+        var oldest = evs.reduce(function (mn, ev) {
+          var d = K.parseDate(ev.endDate || ev.startTime);
+          return d && d.getTime() < mn ? d.getTime() : mn;
+        }, Infinity);
+        if (oldest !== Infinity && Date.now() - oldest > MAX_AGE) return all;
+        return page(i + 1);
+      });
+    }
+    return page(0);
+  }
+
+  /* A series' resolved games across all fetched pages, parsed into results. Cached per seriesSlug. */
   function series(slug) {
     if (cache.has(slug)) return cache.get(slug);
-    var url = K.GAMMA + "?series_slug=" + encodeURIComponent(slug) + "&closed=true&limit=50&order=endDate&ascending=false";
-    var p = queued(function () { return K.getJSON(url, true); }).then(function (evs) {
-      if (!Array.isArray(evs)) throw new Error("unexpected response");
+    var p = fetchAll(slug).then(function (evs) {
       var games = {}, more = [];
       evs.forEach(function (ev) {
         var s = String(ev.slug || "");
         if (/-more-markets$/.test(s)) { more.push(ev); return; }
         var ml = (ev.markets || []).filter(function (mk) { return !mk.sportsMarketType || mk.sportsMarketType === "moneyline"; });
         if (ml.length !== 3) return;
-        var g = { slug: s, date: K.parseDate(ev.startTime || ev.endDate) || new Date(0), home: "", away: "", res: null, o15: null, o25: null, fh: null, w2: {} };
+        var g = { slug: s, date: K.parseDate(ev.startTime || ev.endDate) || new Date(0), home: "", away: "", abbr: { home: "", away: "" }, res: null, o15: null, o25: null, fh: null, w2: {} };
         (Array.isArray(ev.teams) ? ev.teams : []).forEach(function (t) {
           var o = String(t.ordering || "").toLowerCase();
-          if ((o === "home" || o === "away") && t.name) g[o] = t.name;
+          if ((o === "home" || o === "away") && t.name) {
+            g[o] = t.name;
+            g.abbr[o] = String(t.abbreviation || t.abbr || "").trim().toLowerCase();
+          }
         });
         if (!g.home || !g.away) {
           var pr = String(ev.title || "").split(/\s+vs\.?\s+/i);
@@ -106,10 +128,13 @@
       w2: freq(rs, "w2"), l2: freq(rs, "l2"), margins: margins,
     };
   }
-  function teamStats(games, name, home) {
+  function teamStats(games, name, home, abbr) {
+    abbr = String(abbr || "").trim().toLowerCase();
     var rs = games.map(function (g) {
+      var ah = !!abbr && g.abbr.home === abbr, aa = !!abbr && g.abbr.away === abbr;
+      if (ah !== aa) return view(g, ah ? "home" : "away");
       var sh = sim(name, g.home), sa = sim(name, g.away);
-      if (Math.max(sh, sa) < 0.8) return null;
+      if (Math.max(sh, sa) < 0.6) return null;
       return view(g, sh >= sa ? "home" : "away");
     }).filter(Boolean).sort(function (a, b) { return b.date - a.date; });
     var last = rs.slice(0, 10).reverse();
@@ -128,7 +153,8 @@
     m.pmState = "loading"; K.soon();
     series(m.seriesSlug).then(function (games) {
       if (m.stats || m.statsState === "loading" || m.statsState === "ok") { m.pmState = "none"; return; }
-      var hs = teamStats(games, m.home, true), as = teamStats(games, m.away, false);
+      var tm = m.teams || {};
+      var hs = teamStats(games, m.home, true, tm.home && tm.home.abbr), as = teamStats(games, m.away, false, tm.away && tm.away.abbr);
       if (!hs.all || !as.all || hs.all.n < 3 || as.all.n < 3) { m.pmState = "none"; return; }
       if (!hs.fh || !as.fh) { hs.fh = null; as.fh = null; }
       m.stats = { home: hs, away: as, lg: "pm", src: "pm" };
