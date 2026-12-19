@@ -10,15 +10,15 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400&display=swap"
     />
-    <link rel="stylesheet" href="hark.css?v=7" />
-    <link rel="stylesheet" href="hark-hero.css?v=7" />
+    <link rel="stylesheet" href="hark.css?v=8" />
+    <link rel="stylesheet" href="hark-hero.css?v=8" />
     <style>
       .x-ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; }
       .x-stack { display: grid; gap: 14px; }
       .x-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
       .x-spread { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
       .x-msg { font: var(--type-small); color: var(--text-secondary); }
-      .x-msg--err { color: var(--fill-system-red); }
+      .x-msg--err { color: var(--text-primary); font-weight: var(--weight-medium); }
       .x-msg--ok { color: var(--text-primary); }
       .x-label { font: var(--type-tag); color: var(--text-secondary); }
 
@@ -146,7 +146,7 @@
       .x-src__name { grid-area: name; display: flex; align-items: center; gap: 10px; font: var(--type-label); }
       .x-src__name .x-st { min-width: 72px; color: var(--text-secondary); }
       .x-src__text { grid-area: text; font: var(--type-small); color: var(--text-secondary); overflow-wrap: anywhere; }
-      .x-src__text.x-msg--err { color: var(--fill-system-red); }
+      .x-src__text.x-msg--err { color: var(--text-primary); }
       .x-src .x-btn { grid-area: btn; }
       .x-st--ok::before { background: var(--fill-system-green); }
       .x-st--wait::before { background: var(--text-secondary); opacity: 0.5; }
@@ -231,7 +231,7 @@
           </div>
           <div class="x-panel" style="margin-bottom: 20px">
             <h3>Data sources</h3>
-            <div id="sources"><p class="x-msg">Checking Polymarket, ESPN and intel…</p></div>
+            <div id="sources"><p class="x-msg">Checking Flashscore, Polymarket, ESPN and intel…</p></div>
             <p class="fineprint">Each failed fetch is retried twice (after 1 s and 3 s) before it shows as failed.</p>
           </div>
           <div class="aside">
@@ -265,9 +265,10 @@
       <a href="#builder">Slip</a>
     </div>
     <script type="application/json" id="intel-file" src="intel.json"></script>
-    <script src="hark.js?v=7"></script>
-    <script src="ladder.js?v=7"></script>
-    <script src="markets.js?v=7"></script>
-    <script src="pmstats.js?v=7"></script>
+    <script src="hark.js?v=8"></script>
+    <script src="ladder.js?v=8"></script>
+    <script src="markets.js?v=8"></script>
+    <script src="pmstats.js?v=8"></script>
+    <script src="fsstats.js?v=8"></script>
   </body>
 </html>
