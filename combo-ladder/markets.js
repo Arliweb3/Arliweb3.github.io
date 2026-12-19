@@ -425,19 +425,24 @@
     return "Table: Wikipedia · updated " + (d ? iFmt.format(d) + " Tehran" : "—");
   }
   function zoneOf(r) { var z = r.zone || ""; return DROP_RE.test(z) ? "drop" : TOP_RE.test(z) ? "top" : ""; }
-  function wikiMotivation(W, row) {
+  /* Second tier and below: the race at the top is for promotion, not a title. */
+  var LOWER_TIER = { bl2: 1, es2: 1, itsb: 1, el1: 1, el2: 1, tur2: 1, argpn: 1, pt2: 1, idn2: 1, bel2: 1, bl3: 1, es3: 1, serc: 1, wsl2: 1, enl: 1, nls: 1 };
+  function lowerTier(m) { return !!(m && m.league && LOWER_TIER[m.league.code]); }
+  function wikiMotivation(W, row, m) {
     var rows = W.rows, n = rows.length, r = rows.indexOf(row) + 1, p = row.pts;
     if (n < 8) return null;
     var note = "#" + r + " · " + p + " pts · " + row.p + " played";
     var c = [{ label: "Mid-table", score: 25 }];
     var g1 = rows[0].pts - p;
-    if (r === 1) c.push({ label: "Title race", score: p - rows[1].pts <= 6 ? 95 : 80 });
-    else if (g1 <= 6) c.push({ label: "Title race", score: 92 - g1 * 3 });
     /* Top zone: the last top-zone row in the upper half; gap to it, or cushion over the first row below it. */
     var topIdx = -1;
     rows.forEach(function (x, i) { if (i < n / 2 && zoneOf(x) === "top") topIdx = i; });
+    var promo = lowerTier(m) || (!W.approx && topIdx >= 0 && rows.slice(0, topIdx + 1).some(function (x) { return /promot/i.test(x.zone || ""); }));
+    var titleLbl = promo ? "Promotion race" : "Title race";
+    if (r === 1) c.push({ label: titleLbl, score: p - rows[1].pts <= 6 ? 95 : 80 });
+    else if (g1 <= 6) c.push({ label: titleLbl, score: 92 - g1 * 3 });
     if (topIdx >= 0 && topIdx + 1 < n) {
-      var lbl = W.approx ? "Title/promotion race" : rows.slice(0, topIdx + 1).some(function (x) { return /promot/i.test(x.zone || ""); }) ? "Promotion race" : "Europe race";
+      var lbl = promo ? "Promotion race" : W.approx ? "Title/promotion race" : "Europe race";
       if (r - 1 <= topIdx) { var me = p - rows[topIdx + 1].pts; c.push({ label: lbl, score: me <= 4 ? 80 - me * 2 : 60 }); note += " · " + me + " pts clear of the top zone's edge"; }
       else { var gt = rows[topIdx].pts - p; if (gt <= 4) c.push({ label: lbl, score: 78 - gt * 3 }); note += " · " + gt + " pts off the top zone"; }
     }
@@ -460,7 +465,7 @@
   function motivationOf(m, side) {
     if (CUP_RE.test(m.league.name)) return { label: "Cup knockout", score: 90, note: "cup competition" };
     var W = wikiOf(m);
-    if (W) return W[side] ? wikiMotivation(W, W[side]) : null;
+    if (W) return W[side] ? wikiMotivation(W, W[side], m) : null;
     if (!m.table || !m.espn) return null;
     var team = m.espn[side], grp = null, row = null;
     m.table.forEach(function (g) {
@@ -474,8 +479,9 @@
     var note = "#" + r + " · " + p + " pts";
     var c = [{ label: "Mid-table", score: 25 }];
     var g1 = at(1) - p;
-    if (r === 1) c.push({ label: "Title race", score: p - at(2) <= 6 ? 95 : 80 });
-    else if (g1 <= 6) c.push({ label: "Title race", score: 92 - g1 * 3 });
+    var titleLbl = lowerTier(m) ? "Promotion race" : "Title race";
+    if (r === 1) c.push({ label: titleLbl, score: p - at(2) <= 6 ? 95 : 80 });
+    else if (g1 <= 6) c.push({ label: titleLbl, score: 92 - g1 * 3 });
     var E = n >= 16 ? 6 : 4;
     if (r <= E) { var me = p - at(E + 1); c.push({ label: "Europe race", score: me <= 4 ? 80 - me * 2 : 60 }); }
     else if (at(E) - p <= 4) c.push({ label: "Europe race", score: 78 - (at(E) - p) * 3 });
@@ -749,7 +755,8 @@
     board(lg).then(function (evs) {
       var e = findEspn(m, evs);
       m.espn = e;
-      if (isFs(m)) { m.statsState = "ok"; if (e) espnLogos(m); soon(); return; }
+      /* ESPN's names can resolve a Flashscore team that Polymarket's names missed. */
+      if (isFs(m) || (e && CL.fs && CL.fs.apply(m))) { m.statsState = "ok"; if (e) espnLogos(m); soon(); return; }
       if (!e) { m.statsState = "none"; fallback(m); soon(); return; }
       espnLogos(m);
       return Promise.all([schedule(lg, e.home.id), schedule(lg, e.away.id)]).then(function (r) {

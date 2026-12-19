@@ -1,4 +1,6 @@
-/* Combo Ladder: exact team stats, H2H and tables from Flashscore results (results.json). Primary stats source; ESPN and Polymarket results are fallbacks. */
+/* Combo Ladder: exact team stats, H2H and tables from Flashscore results (results.json). Primary stats source; ESPN and Polymarket results are fallbacks.
+   Cheap by design: one index per league (built once), each team name resolved once per league (misses cached too),
+   each game's stats computed once, and the work done in small time-boxed batches so the main thread never blocks. */
 (function () {
   var CL = window.CL || {};
   var K = CL._mk;
@@ -6,74 +8,148 @@
   var sim = K.sim, el = CL.el, pct = CL.pct;
   var FS = { state: "idle", err: "", data: null, at: null };
   CL.fs = FS;
-  var leagueCache = {}, statsCache = new Map(), tableCache = new Map();
+  var leagueCache = {}, nameCache = new Map(), statsCache = new Map(), tableCache = new Map();
   var tz = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Tehran", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
   function fmtAt() { return FS.at ? tz.format(FS.at) + " Tehran" : "—"; }
+  var now = window.performance && performance.now ? function () { return performance.now(); } : Date.now;
 
   function url() {
     var v = "?v=" + Date.now();
     return /(^|\.)arliweb3\.github\.io$/i.test(location.hostname) ? "./results.json" + v : "https://arliweb3.github.io/combo-ladder/results.json" + v;
   }
 
-  /* ---------- Name matching: sim() first, then with extra club words and " W" stripped, then abbreviations ("Din." = "Dinamo"). ---------- */
-  var EXTRA = { w: 1, women: 1, womens: 1, ladies: 1, fem: 1, femenino: 1, feminin: 1, fc: 1, sc: 1, cd: 1, cf: 1, ac: 1, afc: 1, sad: 1, sl: 1, ad: 1, cp: 1, fk: 1, nk: 1, hnk: 1, sk: 1, club: 1, calcio: 1, ss: 1, us: 1, sv: 1, vfl: 1, vfb: 1, tsg: 1, the: 1, de: 1 };
+  /* ---------- Normalizing names ---------- */
+  var EXTRA = { w: 1, women: 1, womens: 1, ladies: 1, fem: 1, femenino: 1, feminin: 1, fc: 1, sc: 1, cd: 1, cf: 1, ac: 1, afc: 1, sad: 1, sl: 1, ad: 1, cp: 1, fk: 1, nk: 1, hnk: 1, sk: 1, club: 1, calcio: 1, ss: 1, us: 1, sv: 1, vfl: 1, vfb: 1, tsg: 1, the: 1, de: 1, and: 1 };
   function fold(s) {
-    return String(s || "").replace(/ı/g, "i").replace(/İ/g, "I").replace(/ß/g, "ss").replace(/[øØ]/g, "o").replace(/[đĐ]/g, "d").replace(/[łŁ]/g, "l")
-      .normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    return String(s || "").replace(/ı/g, "i").replace(/İ/g, "I").replace(/ß/g, "ss").replace(/[øØ]/g, "o").replace(/[æÆ]/g, "ae").replace(/[đĐ]/g, "d").replace(/[łŁ]/g, "l")
+      .replace(/['’`]/g, "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   }
   function strip(s) { return fold(s).split(" ").filter(function (t) { return t && !EXTRA[t]; }).join(" "); }
-  function abbrSim(a, b) {
-    var A = a.split(" ").filter(Boolean), B = b.split(" ").filter(Boolean);
+  function key(s) { return strip(s) || fold(s); }
+
+  /* ---------- Aliases: every name in a group is the same club. ---------- */
+  var ALIASES = [
+    ["Manchester United", "Man Utd", "Man United"], ["Manchester City", "Man City"],
+    ["Wolverhampton", "Wolverhampton Wanderers", "Wolves"], ["Nottingham Forest", "Nottm Forest", "Nott'm Forest"],
+    ["Tottenham Hotspur", "Tottenham"], ["Newcastle United", "Newcastle", "Newcastle Utd"], ["West Ham United", "West Ham"],
+    ["Brighton & Hove Albion", "Brighton"], ["Paris Saint-Germain", "PSG", "Paris SG"],
+    ["Internazionale", "Inter Milan", "Inter"], ["AC Milan", "Milan"],
+    ["Atlético Madrid", "Atl. Madrid", "Atletico Madrid"], ["Athletic Club", "Ath Bilbao", "Athletic Bilbao"],
+    ["Borussia Dortmund", "Dortmund"], ["Bayern Munich", "Bayern", "Bayern München"], ["Bayer Leverkusen", "Leverkusen"],
+    ["RB Leipzig"], ["Sporting CP"], ["Dinamo Zagreb", "Din. Zagreb"], ["Olympiacos", "Olympiacos Piraeus"],
+  ];
+  var aliasOf = new Map();
+  ALIASES.forEach(function (g) {
+    var keys = g.map(key);
+    keys.forEach(function (k) { aliasOf.set(k, (aliasOf.get(k) || []).concat(keys)); });
+  });
+
+  /* One token stands for another: a prefix ("man" → "manchester") or, from 3 letters, the same first letter and its letters in order ("utd" → "united", "nottm" → "nottingham"). */
+  function tokFits(t, u) {
+    if (t === u) return true;
+    if (t.length >= 2 && u.indexOf(t) === 0) return true;
+    if (t.length < 3 || t[0] !== u[0] || t.length >= u.length) return false;
+    var j = 0;
+    for (var i = 0; i < u.length && j < t.length; i++) if (u[i] === t[j]) j++;
+    return j === t.length;
+  }
+  /* Every token of A fits a different token of B, in any order. */
+  function allFit(A, B) {
+    if (!A.length || A.length > B.length) return false;
+    var used = [];
+    return A.every(function (t) {
+      for (var i = 0; i < B.length; i++) if (!used[i] && tokFits(t, B[i])) { used[i] = 1; return true; }
+      return false;
+    });
+  }
+  /* The earlier fuzzy score on already-stripped names: sim(), plus abbreviations of 3+ letters ("Din." = "Dinamo"). */
+  function abbrSim(A, B) {
     if (!A.length || !B.length) return 0;
     var hit = 0;
     A.forEach(function (t) { if (B.some(function (u) { return u === t || (Math.min(t.length, u.length) >= 3 && (u.indexOf(t) === 0 || t.indexOf(u) === 0)); })) hit++; });
     return hit / Math.max(A.length, B.length);
   }
-  function score(a, b) {
-    var sa = strip(a), sb = strip(b);
-    return Math.max(sim(a, b), sa && sb ? sim(sa, sb) : 0, sa && sb ? abbrSim(sa, sb) : 0, sa && sa === sb ? 1 : 0);
-  }
-  function bestName(L, names) {
-    var key = names.join("|");
-    if (L.nameMap.has(key)) return L.nameMap.get(key);
-    var best = null, bs = 0, tie = false;
-    L.teams.forEach(function (t) {
-      var s = 0;
-      names.forEach(function (n) { if (n) s = Math.max(s, score(n, t)); });
-      if (s > bs + 1e-9) { bs = s; best = t; tie = false; } else if (Math.abs(s - bs) < 1e-9 && s > 0) tie = true;
-    });
-    var out = bs >= 0.6 && !(tie && bs < 1) ? best : null;
-    L.nameMap.set(key, out);
-    return out;
+  function fuzzy(a, b) {
+    if (!a || !b) return 0;
+    return Math.max(sim(a, b), abbrSim(a.split(" "), b.split(" ")));
   }
 
-  /* ---------- Per league: every finished match, indexed by team; built once. ---------- */
+  /* ---------- Per league: built once. games sorted by date; idx: normalized name → match indexes. ---------- */
   function league(code) {
     if (leagueCache[code] !== undefined) return leagueCache[code];
     var raw = FS.data && FS.data.leagues && FS.data.leagues[code];
     if (!raw || !Array.isArray(raw.matches)) return (leagueCache[code] = null);
-    var byTeam = {}, set = {};
-    var games = raw.matches.map(function (r) {
-      if (!Array.isArray(r) || r.length < 5) return null;
+    var games = [];
+    raw.matches.forEach(function (r) {
+      if (!Array.isArray(r) || r.length < 5) return;
       var hf = Number(r[3]), af = Number(r[4]);
-      if (isNaN(hf) || isNaN(af) || !r[1] || !r[2]) return null;
+      if (isNaN(hf) || isNaN(af) || !r[1] || !r[2]) return;
       var hh = r[5] == null || r[5] === "" ? null : Number(r[5]), ah = r[6] == null || r[6] === "" ? null : Number(r[6]);
       if (isNaN(hh) || isNaN(ah)) hh = ah = null;
-      return { date: new Date(Number(r[0]) * 1000), home: String(r[1]), away: String(r[2]), hf: hf, af: af, hh: hh, ah: ah };
-    }).filter(Boolean).sort(function (a, b) { return a.date - b.date; });
-    games.forEach(function (g) {
-      set[g.home] = set[g.away] = 1;
-      (byTeam[g.home] = byTeam[g.home] || []).push(g);
-      (byTeam[g.away] = byTeam[g.away] || []).push(g);
+      games.push({ date: new Date(Number(r[0]) * 1000), home: String(r[1]), away: String(r[2]), hf: hf, af: af, hh: hh, ah: ah });
     });
+    games.sort(function (a, b) { return a.date - b.date; });
+    var ix = new Map(), idx = new Map(), teamOf = new Map();
+    function addTeam(t) {
+      if (ix.has(t)) return;
+      ix.set(t, []);
+      [key(t), fold(t)].forEach(function (k) {
+        if (!k) return;
+        var cur = teamOf.get(k);
+        teamOf.set(k, cur === undefined || cur === t ? t : null); /* null = two teams share the key */
+      });
+    }
+    games.forEach(function (g, i) { addTeam(g.home); addTeam(g.away); ix.get(g.home).push(i); ix.get(g.away).push(i); });
     var table = Array.isArray(raw.table) && raw.table.length ? raw.table.filter(Array.isArray).map(function (r) {
       return { rank: Number(r[0]), team: String(r[1]), p: Number(r[2]), w: Number(r[3]), d: Number(r[4]), l: Number(r[5]), gf: Number(r[6]), ga: Number(r[7]), pts: Number(r[8]) };
     }).filter(function (r) { return r.team && !isNaN(r.pts); }).sort(function (a, b) { return a.rank - b.rank || b.pts - a.pts; }) : null;
-    if (table) table.forEach(function (r) { set[r.team] = 1; });
-    return (leagueCache[code] = { games: games, byTeam: byTeam, teams: Object.keys(set), table: table && table.length ? table : null, url: raw.url || "", nameMap: new Map() });
+    if (table) table.forEach(function (r) { addTeam(r.team); });
+    ix.forEach(function (list, t) { var k = key(t); if (k) idx.set(k, (idx.get(k) || []).concat(list)); });
+    var teams = [];
+    ix.forEach(function (_, t) { var s = strip(t) || fold(t); teams.push({ name: t, s: s, toks: s.split(" ").filter(Boolean) }); });
+    return (leagueCache[code] = { games: games, ix: ix, idx: idx, teamOf: teamOf, teams: teams, table: table && table.length ? table : null, url: raw.url || "" });
   }
 
-  /* One team's view of a game. */
+  /* ---------- Resolving one name in one league, once (misses cached too). Returns { team, s } or null. ---------- */
+  function resolveName(code, L, name) {
+    var k = key(name);
+    if (!k) return null;
+    var ck = code + "|" + k;
+    if (nameCache.has(ck)) return nameCache.get(ck);
+    var out = null;
+    var keys = [k].concat(aliasOf.get(k) || []);
+    for (var i = 0; i < keys.length && !out; i++) { var t = L.teamOf.get(keys[i]); if (t) out = { team: t, s: 1 }; }
+    if (!out) {
+      var A = k.split(" ").filter(Boolean), best = null, bs = 0, tie = false;
+      L.teams.forEach(function (T) {
+        var s = 0;
+        keys.forEach(function (kk) {
+          var AA = kk === k ? A : kk.split(" ").filter(Boolean);
+          if (allFit(AA, T.toks) || allFit(T.toks, AA)) s = Math.max(s, AA.length === T.toks.length ? 0.95 : 0.85);
+        });
+        if (s < 0.85) s = Math.max(s, Math.min(0.84, fuzzy(k, T.s)));
+        if (s > bs + 1e-9) { bs = s; best = T.name; tie = false; } else if (Math.abs(s - bs) < 1e-9 && s > 0 && T.name !== best) tie = true;
+      });
+      out = best && bs >= 0.6 && !tie ? { team: best, s: bs } : null;
+    }
+    nameCache.set(ck, out);
+    return out;
+  }
+  /* A side's candidate names: Polymarket's market name, event team name and abbreviation, and ESPN's names once known. */
+  function candidates(m, side) {
+    var t = m.teams && m.teams[side], e = m.espn && m.espn[side];
+    var list = [m[side], t && t.name, t && t.abbr, e && e.name, e && e.short, e && e.abbr];
+    var seen = {}, out = [];
+    list.forEach(function (n) { n = n ? String(n) : ""; var k = key(n); if (k && !seen[k]) { seen[k] = 1; out.push(n); } });
+    return out;
+  }
+  function resolveSide(code, L, names) {
+    var best = null;
+    names.forEach(function (n) { var r = resolveName(code, L, n); if (r && (!best || r.s > best.s + 1e-9)) best = r; });
+    return best ? best.team : null;
+  }
+
+  /* ---------- Stats ---------- */
   function view(g, team) {
     var home = g.home === team;
     var ht = g.hh != null && g.ah != null;
@@ -102,7 +178,7 @@
     };
   }
   function teamStats(L, team, home) {
-    var rs = (L.byTeam[team] || []).map(function (g) { return view(g, team); });
+    var rs = (L.ix.get(team) || []).map(function (i) { return view(L.games[i], team); });
     var last = rs.slice(-10);
     var venue = rs.filter(function (r) { return r.home === home; }).slice(-10);
     var fk = last.filter(function (r) { return r.ht; });
@@ -113,43 +189,91 @@
     };
   }
   function h2h(L, a, b) {
-    return L.games.filter(function (g) { return (g.home === a && g.away === b) || (g.home === b && g.away === a); }).slice().reverse().map(function (g) {
-      return { date: g.date, text: g.home + " " + g.hf + " – " + g.af + " " + g.away, res: g.hh != null && g.ah != null ? "HT " + g.hh + "–" + g.ah : "HT —" };
+    var out = [];
+    (L.ix.get(a) || []).forEach(function (i) {
+      var g = L.games[i];
+      if (g.home === b || g.away === b) out.push({ date: g.date, text: g.home + " " + g.hf + " – " + g.af + " " + g.away, res: g.hh != null && g.ah != null ? "HT " + g.hh + "–" + g.ah : "HT —" });
     });
+    return out.reverse();
   }
-  function names(m, side) { var t = m.teams && m.teams[side]; return [m[side], t && t.name, t && t.alias].filter(Boolean); }
-  function pair(m) {
-    var L = league(m.league.code);
-    if (!L) return null;
-    var h = bestName(L, names(m, "home")), a = bestName(L, names(m, "away"));
-    if (!h || !a || h === a) return null;
-    return { L: L, home: h, away: a };
-  }
-
-  /* Exact stats for a match, computed once per match (null when the file has too little on either team). */
-  function statsFor(m) {
-    if (FS.state !== "ok") return null;
-    if (statsCache.has(m.slug)) return statsCache.get(m.slug);
-    var pr = pair(m), out = null;
-    if (pr) {
-      var hs = teamStats(pr.L, pr.home, true), as = teamStats(pr.L, pr.away, false);
-      if (hs.all && as.all && hs.all.n >= 3 && as.all.n >= 3) {
-        if (!hs.fh || !as.fh) { hs.fh = null; as.fh = null; }
-        out = { home: hs, away: as, lg: "fs", src: "fs", h2h: h2h(pr.L, pr.home, pr.away), url: pr.L.url };
-      }
+  /* Stats for a pair of Flashscore teams, computed once. */
+  function pairStats(code, L, h, a) {
+    var ck = code + "|" + h + "|" + a;
+    if (statsCache.has(ck)) return statsCache.get(ck);
+    var hs = teamStats(L, h, true), as = teamStats(L, a, false), out = null;
+    if (hs.all && as.all && hs.all.n >= 3 && as.all.n >= 3) {
+      if (!hs.fh || !as.fh) { hs.fh = null; as.fh = null; }
+      out = { home: hs, away: as, lg: "fs", src: "fs", h2h: h2h(L, h, a), url: L.url };
     }
-    statsCache.set(m.slug, out);
+    statsCache.set(ck, out);
     return out;
   }
-  /* Put Flashscore stats on a match; true when it now has them. */
-  FS.apply = function (m) {
+
+  /* One game's lookup, kept on the game (m._fs) until its candidate names change. */
+  function namesKey(m) { return candidates(m, "home").join("|") + "§" + candidates(m, "away").join("|"); }
+  function compute(m, nk) {
+    var code = m.league && m.league.code, L = code ? league(code) : null;
+    var r = { key: nk, has: !!L, home: null, away: null, stats: null, miss: [] };
+    if (L) {
+      r.home = resolveSide(code, L, candidates(m, "home"));
+      r.away = resolveSide(code, L, candidates(m, "away"));
+      if (!r.home) r.miss.push(m.home);
+      if (!r.away) r.miss.push(m.away);
+      if (r.home && r.away && r.home === r.away) { r.home = r.away = null; }
+      if (r.home && r.away) r.stats = pairStats(code, L, r.home, r.away);
+    }
+    m._fs = r;
+    return r;
+  }
+  function put(m, r) {
+    if (!r.stats) return false;
     if (m.stats && m.stats.src === "fs") return true;
-    var s = statsFor(m);
-    if (!s) return false;
+    /* Each game gets its own copy of the shared stats object, so the model can sit on it. */
+    var s = { home: r.stats.home, away: r.stats.away, lg: "fs", src: "fs", h2h: r.stats.h2h, url: r.stats.url };
     m.stats = s;
-    if (!s.p) { s.p = K.model(m); }
+    s.p = K.model(m);
     m.statsState = "ok";
     return true;
+  }
+
+  /* ---------- Time budget: at most ~8 ms of synchronous work per task; the rest goes to the queue. ---------- */
+  var spent = 0, resetPending = false, queue = [], queued = new Set(), draining = false;
+  function charge(ms) {
+    spent += ms;
+    if (!resetPending) { resetPending = true; setTimeout(function () { resetPending = false; spent = 0; }, 0); }
+  }
+  var idle = window.requestIdleCallback ? function (f) { window.requestIdleCallback(f, { timeout: 200 }); } : function (f) { setTimeout(f, 0); };
+  function enqueue(m) { if (!queued.has(m)) { queued.add(m); queue.push(m); } drain(); }
+  function drain() {
+    if (draining) return;
+    draining = true;
+    idle(function step() {
+      var t0 = now(), changed = false;
+      while (queue.length && now() - t0 < 8) {
+        var m = queue.shift();
+        queued.delete(m);
+        if (FS.state !== "ok" || (m.stats && m.stats.src === "fs")) continue;
+        var nk = namesKey(m);
+        var r = m._fs && m._fs.key === nk ? m._fs : compute(m, nk);
+        if (put(m, r)) changed = true;
+      }
+      if (changed) K.soon();
+      if (queue.length) idle(step);
+      else { draining = false; K.soon(); }
+    });
+  }
+
+  /* Put Flashscore stats on a match; true when it now has them. Cheap when cached; queued when this task has used its budget. */
+  FS.apply = function (m) {
+    if (m.stats && m.stats.src === "fs") return true;
+    if (FS.state !== "ok") return false;
+    var nk = namesKey(m);
+    if (m._fs && m._fs.key === nk) return put(m, m._fs);
+    if (spent > 8) { enqueue(m); return false; }
+    var t0 = now();
+    var r = compute(m, nk);
+    charge(now() - t0);
+    return put(m, r);
   };
   FS.is = function (m) { return !!(m && m.stats && m.stats.src === "fs"); };
 
@@ -159,12 +283,23 @@
     var wk = wikiRows(code);
     if (L.tableFor === wk && L.tRows) return L.tRows;
     var n = L.table.length;
+    var wkByKey = new Map();
+    if (wk) wk.forEach(function (w) { var k = key(w.team); if (k && !wkByKey.has(k)) wkByKey.set(k, w); });
     var rows = L.table.map(function (r) {
       var zone = "";
       if (wk) {
-        var best = null, bs = 0;
-        wk.forEach(function (w) { var s = score(w.team, r.team); if (s > bs) { bs = s; best = w; } });
-        zone = bs >= 0.6 && best ? best.zone || "" : "";
+        var k = key(r.team), hit = wkByKey.get(k);
+        if (!hit) (aliasOf.get(k) || []).some(function (a) { hit = wkByKey.get(a); return !!hit; });
+        if (!hit) {
+          var best = null, bs = 0, A = k.split(" ").filter(Boolean);
+          wk.forEach(function (w) {
+            var B = key(w.team).split(" ").filter(Boolean);
+            var s = allFit(A, B) || allFit(B, A) ? 0.85 : fuzzy(k, key(w.team));
+            if (s > bs) { bs = s; best = w; }
+          });
+          hit = bs >= 0.6 ? best : null;
+        }
+        zone = hit ? hit.zone || "" : "";
       } else if (r.rank <= 2) zone = "title/promotion (approx.)";
       else if (r.rank > n - 3) zone = "relegation (approx.)";
       return { rank: r.rank, team: r.team, p: r.p, pts: r.pts, gf: r.gf, ga: r.ga, zone: zone };
@@ -177,18 +312,11 @@
     var L = league(m.league.code);
     if (!L || !L.table) return null;
     var rows = leagueTable(m.league.code, L);
+    var r = m._fs;
     var hit = tableCache.get(m.slug);
-    if (hit && hit.rows === rows) return hit;
-    var pr = pair(m);
-    function find(team) {
-      if (!team) return null;
-      var r = rows.find(function (x) { return x.team === team; });
-      if (r) return r;
-      var best = null, bs = 0;
-      rows.forEach(function (x) { var s = score(x.team, team); if (s > bs) { bs = s; best = x; } });
-      return bs >= 0.6 ? best : null;
-    }
-    var out = { rows: rows, home: find(pr && pr.home), away: find(pr && pr.away), fs: true, approx: L.tApprox,
+    if (hit && hit.rows === rows && hit.fsr === r) return hit;
+    function find(team) { return team ? rows.find(function (x) { return x.team === team; }) || null : null; }
+    var out = { rows: rows, home: find(r && r.home), away: find(r && r.away), fs: true, approx: L.tApprox, fsr: r,
       stamp: "Table: Flashscore · updated " + fmtAt() + (L.tApprox ? " · zones approx." : " · zones from Wikipedia") };
     tableCache.set(m.slug, out);
     return out;
@@ -220,10 +348,10 @@
       el("p", { class: "x-msg", text: "Source: Flashscore results (exact scores) · updated " + fmtAt() }));
   };
 
-  /* ---------- Loading: one fetch, cached; Retry only after a failure. ---------- */
+  /* ---------- Loading: one fetch, cached; Retry only after a failure. Games are matched in idle-time batches. ---------- */
   function applyAll() {
     var S = CL.state;
-    if (S && S.matches) S.matches.forEach(function (m) { FS.apply(m); });
+    if (S && S.matches) S.matches.forEach(function (m) { if (!(m.stats && m.stats.src === "fs")) enqueue(m); });
     K.soon();
   }
   FS.load = function () {
@@ -232,7 +360,9 @@
     FS._p = K.getJSON(url(), false).then(function (j) {
       if (!j || typeof j !== "object" || !j.leagues || typeof j.leagues !== "object") throw new Error("results.json: unexpected shape");
       FS.data = j; FS.at = K.parseDate(j.updatedAt);
-      leagueCache = {}; statsCache.clear(); tableCache.clear();
+      leagueCache = {}; nameCache.clear(); statsCache.clear(); tableCache.clear();
+      FS.total = 0;
+      Object.keys(j.leagues).forEach(function (c) { var x = j.leagues[c]; FS.total += Array.isArray(x && x.matches) ? x.matches.length : 0; });
       FS.state = "ok";
       applyAll();
     }).catch(function (e) {
@@ -248,10 +378,24 @@
     if (FS.state === "loading" || FS.state === "idle") return srcRow("Flashscore results", "loading", "Fetching results.json…", null);
     if (FS.state === "missing") return srcRow("Flashscore results", "none", FS.err, retry);
     if (FS.state === "err") return srcRow("Flashscore results", "err", FS.err, retry);
-    var L = FS.data.leagues, codes = Object.keys(L), nm = 0;
-    codes.forEach(function (c) { nm += Array.isArray(L[c] && L[c].matches) ? L[c].matches.length : 0; });
+    var codes = Object.keys(FS.data.leagues);
     var hit = vis.filter(FS.is).length;
-    return srcRow("Flashscore results", hit ? "ok" : "none", codes.length + (codes.length === 1 ? " league" : " leagues") + " · " + nm.toLocaleString("en-US") + " matches · " + hit + (hit === 1 ? " game" : " games") + " matched · updated " + fmtAt(), null);
+    /* Unmatched team names, from games already looked up (never computed here). */
+    var miss = [], seen = {};
+    vis.forEach(function (m) {
+      var r = m._fs;
+      if (!r || !r.has || FS.is(m)) return;
+      r.miss.forEach(function (n) { var k = m.league.code + "|" + n; if (!seen[k]) { seen[k] = 1; miss.push(n + " (" + m.league.name + ")"); } });
+    });
+    var li = srcRow("Flashscore results", hit ? "ok" : "none", codes.length + (codes.length === 1 ? " league" : " leagues") + " · " + (FS.total || 0).toLocaleString("en-US") + " matches · " + hit + (hit === 1 ? " game" : " games") + " matched"
+      + (miss.length ? " · " + miss.length + " unmatched" : "") + " · updated " + fmtAt(), null);
+    if (miss.length) {
+      var d = el("details", { class: "fineprint" }, el("summary", { text: "Unmatched team names (" + miss.length + ")" }), el("span", { text: miss.join(" · ") }));
+      if (FS._open) d.open = true;
+      d.addEventListener("toggle", function () { FS._open = d.open; });
+      li.append(d);
+    }
+    return li;
   };
 
   FS.load();
