@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Combo Ladder</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400&display=swap"
+    />
+    <link rel="stylesheet" href="hark.css" />
+    <link rel="stylesheet" href="hark-hero.css" />
+    <style>
+      .x-ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+      .x-stack { display: grid; gap: 14px; }
+      .x-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .x-spread { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+      .x-msg { font: var(--type-small); color: var(--text-secondary); }
+      .x-msg--err { color: var(--fill-system-red); }
+      .x-msg--ok { color: var(--text-primary); }
+      .x-label { font: var(--type-tag); color: var(--text-secondary); }
+
+      /* Ladder of ten steps */
+      .x-ladder { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; list-style: none; margin: 0 0 20px; padding: 0; }
+      @media (min-width: 760px) { .x-ladder { grid-template-columns: repeat(10, minmax(0, 1fr)); } }
+      .x-ladder li { display: grid; gap: 2px; padding: 10px 6px; border-radius: var(--r-s); background: var(--fill-tertiary); text-align: center; }
+      .x-ladder .x-n { font: var(--type-caption); color: var(--text-secondary); }
+      .x-ladder .x-v { font: var(--type-label); font-variant-numeric: tabular-nums; direction: ltr; }
+      .x-ladder li.is-done { background: var(--fill-primary); color: var(--text-primary-on); }
+      .x-ladder li.is-done .x-n { color: var(--text-secondary-on); }
+      .x-ladder li.is-current { box-shadow: inset 0 0 0 2px var(--fill-system-orange); }
+      .x-ladder li.is-lost { box-shadow: inset 0 0 0 2px var(--fill-system-red); }
+
+      /* Panels, fields and toggles */
+      .x-panel { display: grid; gap: 14px; padding: 18px; border-radius: var(--r-m); background: var(--fill-tertiary); min-width: 0; }
+      .x-panel--good { box-shadow: inset 0 0 0 2px var(--fill-system-green); }
+      .x-panel h3 { font: var(--type-heading); }
+      .x-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+      .x-field { display: grid; gap: 6px; font: var(--type-label); }
+      .x-field > span { color: var(--text-secondary); }
+      .x-input { width: 100%; min-height: var(--tap); padding: 8px 12px; border-radius: var(--r-s); border: 1px solid var(--stroke-primary); background: var(--fill-primary-on); color: var(--text-primary); font: var(--type-body); }
+      textarea.x-input { min-height: 96px; resize: vertical; }
+      .x-btn, .x-cta, .x-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--tap); padding: 6px 14px; border-radius: var(--r-s); border: 1px solid var(--stroke-primary); background: var(--fill-primary-on); color: var(--text-primary); font: var(--type-tag); text-decoration: none; cursor: pointer; transition: box-shadow var(--dur-quick) ease; }
+      .x-btn:hover, .x-toggle:hover { box-shadow: inset 0 0 0 100px var(--hover-wash); }
+      .x-cta { padding: 6px 20px; border: 0; border-radius: var(--r-pill); background: var(--fill-primary); color: var(--text-primary-on); font: var(--type-body-strong); }
+      .x-cta:hover { box-shadow: inset 0 0 0 100px var(--hover-wash-primary-on); }
+      .x-toggle { border-radius: var(--r-pill); }
+      .x-toggle[aria-pressed="true"], .x-toggle[aria-selected="true"] { background: var(--fill-primary); color: var(--text-primary-on); border-color: var(--fill-primary); }
+      .x-btn--won[aria-pressed="true"] { background: var(--fill-system-green); color: #fff; border-color: var(--fill-system-green); }
+      .x-btn--lost[aria-pressed="true"] { background: var(--fill-system-red); color: #fff; border-color: var(--fill-system-red); }
+      .x-btn:disabled, .x-cta:disabled, .x-toggle:disabled, .x-leg:disabled { opacity: 0.45; cursor: default; box-shadow: none; }
+      .x-details > summary { display: flex; align-items: center; gap: 8px; min-height: var(--tap); font: var(--type-label); cursor: pointer; list-style: none; }
+      .x-details > summary::-webkit-details-marker { display: none; }
+      .x-details > summary::before { content: "+"; width: 16px; text-align: center; color: var(--text-secondary); }
+      .x-details[open] > summary::before { content: "−"; }
+      .x-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 0 12px; margin-top: 8px; }
+      .x-checks label { display: flex; align-items: center; gap: 8px; min-height: var(--tap); font: var(--type-small); cursor: pointer; }
+      .x-checks input { width: 18px; height: 18px; accent-color: var(--fill-primary); }
+
+      /* Tabs */
+      .x-tabs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; margin-bottom: 20px; }
+      .x-tabs::-webkit-scrollbar { display: none; }
+      .x-tabs .x-toggle { flex: none; }
+
+      /* Match cards in a market tab */
+      .x-matches { display: grid; gap: 12px; list-style: none; margin: 0; padding: 0; }
+      .x-match { display: grid; gap: 12px; padding: 16px; border-radius: var(--r-m); background: var(--fill-tertiary); min-width: 0; }
+      .x-match__top { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; flex-wrap: wrap; }
+      .x-match__title { font: var(--type-body-strong); }
+      .x-match__title small { display: block; font: var(--type-caption); color: var(--text-secondary); margin-top: 2px; }
+      .x-rank { font: var(--type-label); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+      .x-legs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 8px; }
+      .x-leg { display: grid; gap: 6px; min-height: var(--tap); padding: 10px 12px; border-radius: var(--r-s); border: 1px solid var(--stroke-primary); background: var(--fill-primary-on); color: var(--text-primary); font: var(--type-small); text-align: start; cursor: pointer; }
+      .x-leg:hover { box-shadow: inset 0 0 0 100px var(--hover-wash); }
+      .x-leg__pick { font: var(--type-label); }
+      .x-leg__nums { display: flex; flex-wrap: wrap; gap: 4px 12px; font: var(--type-caption); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+      .x-leg__nums b { color: var(--text-primary); font-weight: var(--weight-medium); }
+      .x-leg[aria-pressed="true"] { background: var(--fill-primary); color: var(--text-primary-on); border-color: var(--fill-primary); }
+      .x-leg[aria-pressed="true"] .x-leg__nums, .x-leg[aria-pressed="true"] .x-leg__nums b { color: var(--text-primary-on); }
+      .x-pos { color: var(--fill-system-green); }
+      .x-neg { color: var(--fill-system-red); }
+      .x-leg[aria-pressed="true"] .x-pos, .x-leg[aria-pressed="true"] .x-neg { color: inherit; }
+      .x-why { font: var(--type-caption); color: var(--text-secondary); }
+      .x-leg[aria-pressed="true"] .x-why { color: var(--text-primary-on); }
+      .x-gap-s { gap: 6px; }
+      .x-inj { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font: var(--type-small); }
+      .x-inj li { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+      .x-inj small { font: var(--type-caption); color: var(--text-secondary); }
+      .x-st { display: inline-flex; align-items: center; gap: 6px; font: var(--type-tag); color: var(--text-primary); }
+      .x-st::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+      .x-st--out::before { background: var(--fill-system-red); }
+      .x-st--doubt::before { background: var(--fill-system-orange); }
+      .x-cmp { display: grid; gap: 6px; }
+      .x-cmp__row { display: grid; grid-template-columns: 64px 44px minmax(0, 1fr) 44px; gap: 8px; align-items: center; font: var(--type-caption); font-variant-numeric: tabular-nums; }
+      .x-cmp__row bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .x-cmp__row > :nth-child(2) { grid-column: 2 / span 1; }
+      .x-cmp__r { text-align: end; }
+      .x-cmp__bar { display: flex; height: 8px; border-radius: var(--r-pill); overflow: hidden; background: var(--stroke-secondary); }
+      .x-cmp__bar > span { display: block; height: 100%; }
+      .x-cmp__bar > span:first-child { background: var(--fill-primary); }
+      .x-cmp__bar > span:last-child { background: var(--text-secondary); opacity: 0.45; }
+      .x-statline { font: var(--type-small); color: var(--text-secondary); }
+      .x-statline b { color: var(--text-primary); font-weight: var(--weight-medium); }
+      .x-mini { width: 100%; border-collapse: collapse; font: var(--type-caption); font-variant-numeric: tabular-nums; }
+      .x-mini th, .x-mini td { padding: 6px 8px; border-bottom: 1px solid var(--stroke-secondary); white-space: nowrap; text-align: left; }
+      .x-mini thead th { color: var(--text-secondary); font-weight: var(--weight-medium); }
+      .x-mini tbody th { font-weight: var(--weight-medium); white-space: normal; min-width: 90px; }
+      .x-scroll { overflow-x: auto; }
+
+      /* Slip legs */
+      .x-sliplegs { list-style: none; margin: 0; padding: 0; display: grid; }
+      .x-sliplegs li { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--stroke-secondary); }
+      .x-sliplegs li:last-child { border-bottom: 0; }
+      .x-sliplegs small { display: block; font: var(--type-caption); color: var(--text-secondary); }
+      .x-sliplegs .is-dup small { color: var(--fill-system-red); }
+
+      /* Floating slip summary for phones */
+      .x-slipbar { position: fixed; inset-inline: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 560px; margin-inline: auto; padding: 6px 6px 6px 16px; border-radius: var(--r-pill); background: var(--mat-inverse); -webkit-backdrop-filter: var(--hark-blur); backdrop-filter: var(--hark-blur); color: var(--text-primary-on); box-shadow: var(--hark-shadow); font: var(--type-label); }
+      .x-slipbar[hidden] { display: none; }
+      .x-slipbar a { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 18px; border-radius: var(--r-pill); background: var(--fill-primary-on); color: var(--text-primary); text-decoration: none; font: var(--type-label); }
+      .x-slipbar.is-good .x-sb-odds { color: var(--fill-system-green); }
+      .page { padding-bottom: 96px; }
+
+      /* Team logos and league icons */
+      .x-logo { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; overflow: hidden; vertical-align: middle; background: var(--fill-primary-on); box-shadow: inset 0 0 0 1px var(--stroke-secondary); }
+      .x-logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+      .x-logo--abbr { background: var(--fill-primary); color: var(--text-primary-on); box-shadow: none; font: var(--weight-medium) var(--size-caption)/1 var(--sans); letter-spacing: -0.04em; }
+      .x-team { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; min-width: 0; }
+      .x-teams { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; vertical-align: middle; }
+      .x-teams__vs { color: var(--text-secondary); font: var(--type-caption); }
+      .x-leg[aria-pressed="true"] .x-teams__vs { color: inherit; }
+      .x-logos { display: inline-flex; gap: 2px; }
+      .x-match__head { display: flex; gap: 10px; align-items: flex-start; min-width: 0; }
+      .x-league { flex: none; width: 28px; height: 28px; border-radius: var(--r-s); object-fit: contain; background: var(--fill-primary-on); }
+      .x-legline { display: grid; gap: 4px; min-width: 0; }
+      .x-legline .x-teams { font: var(--type-caption); }
+      .x-credit { flex-basis: 100%; font: var(--type-small); color: var(--text-secondary); }
+    </style>
+  </head>
+  <body>
+    <div class="page" id="top">
+      <header class="nav glass" data-auto></header>
+      <main class="main">
+        <section class="hero">
+          <div class="hero__copy">
+            <p class="hero__eyebrow">Double-up ladder · Soccer combos on Polymarket</p>
+            <h1>Combo Ladder</h1>
+            <p class="hero__sub">3 to 5 leg combos at odds near 2.0, from <bdi>$5</bdi> to <bdi>$5,120</bdi> in 10 steps.</p>
+            <p class="hero__meta" id="hero-meta">Live prices from Polymarket · Team stats from ESPN</p>
+          </div>
+          <aside class="callout" aria-label="Next step">
+            <p class="callout__head">Next step</p>
+            <p class="callout__lead" id="next-lead"><strong>Step 1 of 10</strong> Stake <bdi>$5</bdi>, target <bdi>$10</bdi></p>
+            <p class="fineprint" id="next-note">Loading the ladder…</p>
+            <a class="btn" href="#builder">Build a combo</a>
+          </aside>
+        </section>
+
+        <section class="section" id="ladder" data-nav="Ladder">
+          <div class="head">
+            <h2>Ten steps; every win doubles the stake.</h2>
+            <p class="head__sub">Each step's stake = the previous step's payout. One loss ends the run.</p>
+          </div>
+          <ol class="x-ladder" id="ladder-steps" aria-label="Ladder steps"></ol>
+          <div id="ladder-panel" class="x-stack"></div>
+        </section>
+
+        <section class="section" id="builder" data-nav="Slip">
+          <div class="head">
+            <h2>Combo slip: 3 to 5 legs, total odds 1.90 to 2.20.</h2>
+            <p class="head__sub">One leg per match. Add legs from the market tabs below, or get a suggestion.</p>
+          </div>
+          <div class="x-stack">
+            <div class="x-panel" id="filters">
+              <div class="x-spread">
+                <p class="x-msg" id="stamp">Fetching prices…</p>
+                <button type="button" class="x-btn" id="refresh">Refresh prices</button>
+              </div>
+              <p class="x-msg" id="intel-stamp"></p>
+              <div class="x-row" role="group" aria-label="Time window">
+                <span class="x-label">Kickoff within</span>
+                <button type="button" class="x-toggle" data-win="6" aria-pressed="false">6 hours</button>
+                <button type="button" class="x-toggle" data-win="12" aria-pressed="false">12 hours</button>
+                <button type="button" class="x-toggle" data-win="24" aria-pressed="false">24 hours</button>
+                <button type="button" class="x-toggle" data-win="48" aria-pressed="true">48 hours</button>
+              </div>
+              <details class="x-details">
+                <summary>Leagues <span class="pill" id="league-count">46 of 46</span></summary>
+                <div class="x-row">
+                  <button type="button" class="x-btn" id="league-all">All</button>
+                  <button type="button" class="x-btn" id="league-none">None</button>
+                </div>
+                <div class="x-checks" id="league-list"></div>
+              </details>
+            </div>
+
+            <div class="x-panel" id="slip" aria-live="polite"></div>
+
+            <div class="x-panel">
+              <h3>Auto suggest</h3>
+              <p class="x-msg">Three combos from separate matches, each leg priced at least 0.60, favoring high confidence, positive edge and higher trading volume.</p>
+              <div class="x-row" role="group" aria-label="Leg types in suggestions" id="suggest-types"></div>
+              <div class="x-row">
+                <button type="button" class="x-cta" id="suggest">Suggest combos</button>
+                <span class="x-msg" id="suggest-msg"></span>
+              </div>
+            </div>
+            <div class="cards" id="suggest-out"></div>
+            <p class="fineprint">Polymarket officially accepts combos for moneyline, spread and total; 1H Over 0.5 may not be combinable in every match. Check before placing on Polymarket.</p>
+          </div>
+        </section>
+
+        <section class="section" id="markets" data-nav="Markets">
+          <div class="head">
+            <h2>Each market on its own, sorted by confidence.</h2>
+            <p class="head__sub">Confidence = the average of the adjusted stats probability (each team's last 10 games on ESPN) and the Polymarket price. Edge = adjusted stats probability minus price; positive means the price is cheaper than the stats suggest.</p>
+          </div>
+          <div class="aside">
+            <h3>How the stats probability is adjusted</h3>
+            <p class="fineprint">API-Football's home/draw/away percent is blended in at 25% for match winner and double chance. Each player out ("Missing Fixture") costs his team −1.5 pts on its win markets, at most −8; overs lose −0.75 pts per absence across both teams, at most −8. The motivation gap (title race, Europe race within 4 pts of 4th to 6th, relegation fight within 4 pts of the bottom 3, mid-table, cup knockout) moves win markets up to ±3 pts, and under 3 days' rest since the last league game costs −2 pts. Matches are matched to intel by kickoff (±3 hours) and team names.</p>
+          </div>
+          <div class="x-tabs" role="tablist" aria-label="Market type" id="tabs"></div>
+          <div id="market-list" role="tabpanel" aria-live="polite"></div>
+        </section>
+
+        <section class="section" id="stats" data-nav="Stats">
+          <div class="head">
+            <h2>Ladder record</h2>
+            <p class="head__sub">Every run and logged combo.</p>
+          </div>
+          <div id="stats-body" class="x-stack"></div>
+          <p class="fineprint">Realistically: at a 50% chance per combo, winning all 10 steps in a row is about 1 in 1,024 (<bdi>0.5^10</bdi> ≈ 0.098%).</p>
+        </section>
+      </main>
+      <footer class="foot">
+        <p>Arli's personal tool. Prices from Polymarket and stats from ESPN; no outcome is guaranteed.</p>
+        <nav aria-label="Back to sections" data-auto></nav>
+        <a class="badge" href="https://hark.com/" target="_blank" rel="noopener"
+          ><span class="hark-mark"></span><span>built by hark</span></a
+        >
+        <p class="x-credit">Built by Arlito</p>
+      </footer>
+    </div>
+    <div class="x-slipbar" id="slipbar" hidden>
+      <span id="slipbar-text"></span>
+      <a href="#builder">Slip</a>
+    </div>
+    <script type="application/json" id="intel-file" src="intel.json"></script>
+    <script src="hark.js"></script>
+    <script src="ladder.js"></script>
+    <script src="markets.js"></script>
+  </body>
+</html>
