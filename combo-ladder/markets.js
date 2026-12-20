@@ -545,6 +545,40 @@
   }
   CL.legsOf = legsOf;
 
+  /* ---------- Shortlist: only legs that pass every rule ---------- */
+  var RULE_BASE = "both teams 6+ real games (Flashscore, ESPN or Polymarket results), edge ≥ −5 pts.";
+  var RULES = {
+    fh05: "Rule: calibrated stats ≥ 75%, real first-half data (not the estimate), " + RULE_BASE,
+    goals: "Rule: calibrated stats ≥ 75%, " + RULE_BASE,
+    dc: "Rule: calibrated stats ≥ 75%, " + RULE_BASE,
+    ml: "Rule: calibrated stats ≥ 65%, " + RULE_BASE,
+    spread: "Rule: calibrated stats ≥ 75%, " + RULE_BASE + " At most the 2 best lines per game.",
+  };
+  function realStats(m) {
+    var st = m.stats;
+    return !!(st && st.p && st.home.all && st.away.all && st.home.all.n >= 6 && st.away.all.n >= 6);
+  }
+  function passLeg(m, l) {
+    if (!realStats(m) || l.statP == null || l.edge == null) return false;
+    if (l.statP < (l.type === "ml" ? 0.65 : 0.75) - 1e-9) return false;
+    if (l.type === "fh05" && m.stats.p.fhSource !== "data") return false;
+    return l.edge >= -0.05 - 1e-9;
+  }
+  function shortLegs(m, type) {
+    var legs = legsOf(m, type).filter(function (l) { return passLeg(m, l); });
+    legs.sort(function (a, b) { return b.conf - a.conf; });
+    return type === "spread" ? legs.slice(0, 2) : legs;
+  }
+  CL.shortLegs = shortLegs;
+  /* First-half data for every candidate (ESPN goal minutes), two matches at a time. */
+  function fhCandidate(m) {
+    return !m.fhState && realStats(m) && m.stats.src !== "pm" && m.stats.src !== "fs" && m.stats.p.fhSource !== "data" && m.more && m.more.fh05 != null;
+  }
+  function pumpFH(vis) {
+    var busy = vis.filter(function (m) { return m.fhState === "loading"; }).length;
+    for (var i = 0; i < vis.length && busy < 2; i++) if (fhCandidate(vis[i])) { loadFH(vis[i]); busy++; }
+  }
+
   function refreshSlipPrices() {
     if (!CL.slip.length) return;
     CL.slip.forEach(function (s) {
@@ -1169,25 +1203,27 @@
     if (S.error && !S.matches.length) { box.append(el("p", { class: "x-msg x-msg--err", text: S.error })); return; }
     var tab = TABS.find(function (t) { return t.id === S.tab; });
     var vis = visible();
-    var rows = [], waiting = 0;
+    var rows = [], waiting = 0, priced = 0;
+    pumpFH(vis);
     vis.forEach(function (m) {
       if (tab.types.some(function (t) { return t !== "ml" && t !== "dc"; }) && m.moreState !== "ok") { if (m.moreState === "loading" || m.moreState === "idle") waiting++; }
-      var legs = [];
-      tab.types.forEach(function (t) { legs = legs.concat(legsOf(m, t)); });
+      var all = 0, legs = [];
+      tab.types.forEach(function (t) { all += legsOf(m, t).length; legs = legs.concat(shortLegs(m, t)); });
+      if (all) priced++;
       if (!legs.length) return;
       legs.sort(function (a, b) { return b.conf - a.conf; });
-      if (S.tab === "spread") legs = legs.slice(0, 4);
       rows.push({ m: m, legs: legs, score: legs[0].conf });
     });
     rows.sort(function (a, b) { return b.score - a.score; });
-    if (S.tab === "fh05") rows.slice(0, 10).forEach(function (r) { if (r.m.stats && !r.m.fhState) loadFH(r.m); });
     var statsLoading = vis.filter(function (m) { return m.statsState === "loading"; }).length;
+    var fhLoading = S.tab === "fh05" ? vis.filter(function (m) { return m.fhState === "loading" || fhCandidate(m); }).length : 0;
+    box.append(el("p", { class: "x-statline" }, el("b", { text: "Shortlist: " + rows.length + " of " + priced + (priced === 1 ? " game passes" : " games pass") }), " · ", RULES[S.tab]));
     var note = [];
     if (waiting) note.push("Goals and spread markets are still loading for " + waiting + (waiting === 1 ? " match." : " matches."));
-    if (statsLoading) note.push("ESPN stats are loading for " + statsLoading + (statsLoading === 1 ? " match" : " matches") + "; the order may change.");
-    if (S.tab === "fh05") note.push("The actual first-half goal rate is fetched automatically for the top 10 matches.");
+    if (statsLoading) note.push("Stats are loading for " + statsLoading + (statsLoading === 1 ? " match" : " matches") + "; the shortlist may grow.");
+    if (fhLoading) note.push("First-half data is loading for " + fhLoading + (fhLoading === 1 ? " match" : " matches") + ", two at a time.");
     if (note.length) box.append(el("p", { class: "x-msg", text: note.join(" ") }));
-    if (!rows.length) { box.append(el("p", { class: "x-msg", text: vis.length ? "No prices found for this market in the selected window." : "No matches in this window and these leagues." })); return; }
+    if (!rows.length) { box.append(el("p", { class: "x-msg", text: !vis.length ? "No matches in this window and these leagues." : !priced ? "No prices found for this market in the selected window." : "No game passes the shortlist for this market right now." })); return; }
     var ol = el("ol", { class: "x-matches" });
     rows.slice(0, S.shown).forEach(function (r, i) {
       var m = r.m;
@@ -1253,7 +1289,7 @@
     var byMatch = {};
     vis.forEach(function (m) {
       var legs = [];
-      S.suggestTypes.forEach(function (t) { legs = legs.concat(legsOf(m, t)); });
+      S.suggestTypes.forEach(function (t) { legs = legs.concat(shortLegs(m, t)); });
       /* An edge past ±20 points usually means a stale price on a thin market. */
       legs = legs.filter(function (l) { return l.price >= 0.6 && l.price <= 0.95 && (l.edge == null || (l.edge > -0.08 && l.edge < 0.2)); });
       legs.forEach(function (l) {
@@ -1276,10 +1312,10 @@
     CL.comboSearch(groups, { lo: Math.log(1.9), hi: Math.log(2.15), maxK: n, mixed: mixed }).then(function (job) {
       btn.disabled = false;
       var best = job.best(n);
-      if (!best) { msg.textContent = "No combo at odds 1.90 to 2.15 with " + nLabel + " fits these conditions. Allow more legs" + (mixed ? ", switch to Any types," : "") + " or widen the time window, leagues or leg types."; return; }
+      if (!best) { msg.textContent = "No combo at odds 1.90 to 2.15 with " + nLabel + " from shortlist legs only (" + groups.length + (groups.length === 1 ? " game" : " games") + " qualify). Allow more legs" + (mixed ? ", switch to Any types," : "") + " or widen the time window, leagues or leg types."; return; }
       var p = { legs: best.legs.map(function (x) { return x.l; }), prod: Math.exp(-best.cost), calP: Math.exp(best.val) };
       var pending = vis.filter(function (m) { return m.statsState === "loading" || m.moreState === "loading"; }).length;
-      msg.textContent = "Best combo with " + nLabel + ": calibrated chance " + pct(p.calP) + (pending ? " · " + pending + (pending === 1 ? " match is" : " matches are") + " still loading; try again shortly." : "");
+      msg.textContent = "Best combo with " + nLabel + ", shortlist legs only: calibrated chance " + pct(p.calP) + (pending ? " · " + pending + (pending === 1 ? " match is" : " matches are") + " still loading; try again shortly." : "");
       drawPicks([p]);
     });
   }
