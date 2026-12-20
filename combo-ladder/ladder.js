@@ -674,7 +674,7 @@
       el("div", { class: "row row--total" }, el("dt", null, "Net"), el("dd", null, bdi(money(net))))));
 
     var tb = el("tbody");
-    ["fh05", "o15", "o25", "dc", "ml", "spread"].forEach(function (k) {
+    ["fh05", "o15", "dc", "ml", "spread"].forEach(function (k) {
       var t = byType[k] || { w: 0, n: 0 };
       tb.append(el("tr", null, el("th", { scope: "row", text: CL.TYPES[k] }),
         el("td", { class: "num", "data-label": "Win rate", text: t.n ? pct(t.w / t.n) : "—" }),
@@ -735,7 +735,62 @@
     renderSlip();
     if (CL.onSlip) CL.onSlip();
   };
-  CL.setSlip = function (legs) { CL.slip = legs.slice(0, 5); flash("slip", ""); renderSlip(); if (CL.onSlip) CL.onSlip(); };
+  CL.setSlip = function (legs) { CL.slip = legs.slice(0, 10); flash("slip", ""); renderSlip(); if (CL.onSlip) CL.onSlip(); };
+
+  /* ---------- Combo search: one leg per group (match), 2 to maxK legs, total cost (log odds) in [lo, hi], max total value.
+     Dynamic programming over (legs, cost bucket); buckets align on lo so in-range and below-range states never share one.
+     job.step(ms) works for at most ms and returns true when done; job.best(n) = best combo of at most n legs, or null. */
+  CL.ANY_LEGS = 10;
+  CL.comboJob = function (groups, o) {
+    var lo = o.lo, hi = o.hi, K = o.maxK, step = lo / Math.max(1, Math.round(lo / 0.0025));
+    var nb = Math.floor(hi / step) + 1, gi = 0, eps = 1e-9;
+    var best = [];
+    for (var k = 0; k <= K; k++) best.push(new Array(nb));
+    best[0][0] = { v: 0, c: 0, n: null };
+    var clock = window.performance && performance.now ? function () { return performance.now(); } : Date.now;
+    function one(g) {
+      for (var k = K - 1; k >= 0; k--) {
+        var row = best[k], nxt = best[k + 1];
+        var adds = [];
+        for (var b = 0; b < nb; b++) {
+          var s = row[b];
+          if (!s) continue;
+          for (var j = 0; j < g.length; j++) {
+            var L = g[j], c2 = s.c + L.cost;
+            if (c2 > hi + eps) continue;
+            var b2 = Math.floor(c2 / step + eps), v2 = s.v + L.val, t = nxt[b2];
+            if (!t || v2 > t.v) adds.push([b2, { v: v2, c: c2, n: { leg: L, prev: s.n } }]);
+          }
+        }
+        /* Apply after scanning, so one group adds at most one leg to a state. */
+        for (var a = 0; a < adds.length; a++) { var t2 = nxt[adds[a][0]]; if (!t2 || adds[a][1].v > t2.v) nxt[adds[a][0]] = adds[a][1]; }
+      }
+    }
+    return {
+      step: function (ms) {
+        var t0 = clock();
+        while (gi < groups.length) { one(groups[gi++]); if (clock() - t0 > ms) break; }
+        return gi >= groups.length;
+      },
+      best: function (n) {
+        var top = null, b0 = Math.round(lo / step);
+        for (var k = 2; k <= Math.min(n, K); k++) for (var b = b0; b < nb; b++) {
+          var s = best[k][b];
+          if (s && s.c >= lo - eps && s.c <= hi + eps && (!top || s.v > top.v + eps)) top = { v: s.v, c: s.c, k: k, n: s.n };
+        }
+        if (!top) return null;
+        var legs = [];
+        for (var x = top.n; x; x = x.prev) legs.unshift(x.leg);
+        return { legs: legs, cost: top.c, val: top.v };
+      },
+    };
+  };
+  /* The same search in idle chunks of at most 8 ms; resolves with the job. */
+  CL.comboSearch = function (groups, o) {
+    var job = CL.comboJob(groups, o);
+    var idle = window.requestIdleCallback ? function (f) { window.requestIdleCallback(f, { timeout: 200 }); } : function (f) { setTimeout(f, 16); };
+    return new Promise(function (res) { (function go() { if (job.step(8)) res(job); else idle(go); })(); });
+  };
 
   function slipCalc() {
     var prod = CL.slip.reduce(function (a, l) { return a * l.price; }, 1);

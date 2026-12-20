@@ -30,7 +30,7 @@
 
   var TABS = [
     { id: "fh05", label: "1H Over 0.5", types: ["fh05"] },
-    { id: "goals", label: "Over 1.5 / 2.5", types: ["o15", "o25"] },
+    { id: "goals", label: "Over 1.5", types: ["o15"] },
     { id: "dc", label: "Double Chance", types: ["dc"] },
     { id: "ml", label: "Match Winner", types: ["ml"] },
     { id: "spread", label: "Spread", types: ["spread"] },
@@ -39,7 +39,7 @@
   var S = {
     matches: [], loading: false, error: "", stamp: null, win: 48,
     leagues: new Set(LEAGUES.map(function (l) { return l.code; })),
-    tab: "goals", suggestTypes: new Set(["fh05", "o15", "o25", "dc", "ml", "spread"]),
+    tab: "goals", suggestTypes: new Set(["fh05", "o15", "dc", "ml", "spread"]), maxLegs: 3, maxLegsSet: false,
     shown: 15,
   };
   CL.state = S;
@@ -297,7 +297,6 @@
     } else if (mo) {
       if (type === "fh05" && mo.fh05 != null) leg("fh05", "1H Over 0.5", mo.fh05, P && P.fh05, "goals");
       if (type === "o15" && mo.o15 != null) leg("o15", "Over 1.5 goals", mo.o15, P && P.o15, "goals");
-      if (type === "o25" && mo.o25 != null) leg("o25", "Over 2.5 goals", mo.o25, P && P.o25, "goals");
       if (type === "spread") mo.spreads.forEach(function (s) {
         leg("sp-" + s.side + "-" + s.line, (s.side === "home" ? m.home : m.away) + " " + fmtLine(s.line), s.price, P && P.spread(s.side, s.line), s.side);
       });
@@ -1216,12 +1215,29 @@
   function renderSuggestTypes() {
     var box = document.getElementById("suggest-types");
     box.textContent = "";
-    ["fh05", "o15", "o25", "dc", "ml", "spread"].forEach(function (t) {
+    ["fh05", "o15", "dc", "ml", "spread"].forEach(function (t) {
       var b = el("button", { type: "button", class: "x-toggle", "aria-pressed": String(S.suggestTypes.has(t)), text: CL.TYPES[t] });
       b.addEventListener("click", function () { S.suggestTypes.has(t) ? S.suggestTypes.delete(t) : S.suggestTypes.add(t); renderSuggestTypes(); });
       box.append(b);
     });
   }
+  function renderMaxLegs() {
+    var box = document.getElementById("suggest-max");
+    if (!box) return;
+    box.textContent = "";
+    box.append(el("span", { class: "x-label", text: "Max legs" }));
+    [2, 3, 4, 0].forEach(function (n) {
+      var b = el("button", { type: "button", class: "x-toggle", "aria-pressed": String(S.maxLegs === n), text: n ? String(n) : "Any" });
+      b.addEventListener("click", function () { S.maxLegs = n; S.maxLegsSet = true; renderMaxLegs(); });
+      box.append(b);
+    });
+  }
+  /* The backtest's best setting becomes the default, unless the reader already picked one. 0 = any. */
+  CL.setMaxLegsDefault = function (n) {
+    if (S.maxLegsSet || n == null) return;
+    S.maxLegs = n;
+    renderMaxLegs();
+  };
   function suggest() {
     var msg = document.getElementById("suggest-msg"), out = document.getElementById("suggest-out");
     out.textContent = "";
@@ -1238,40 +1254,30 @@
         l.score = l.conf + (l.edge == null ? -0.03 : Math.max(-0.05, Math.min(0.1, l.edge)) * 0.6) + 0.04 * Math.log(1 + m.volume) / Math.log(1 + maxVol);
       });
       legs.sort(function (a, b) { return b.score - a.score; });
-      if (legs.length) byMatch[m.slug] = legs.slice(0, 3);
+      if (legs.length) byMatch[m.slug] = legs;
     });
-    var pool = [];
-    Object.keys(byMatch).forEach(function (k) { pool = pool.concat(byMatch[k]); });
-    pool.sort(function (a, b) { return b.score - a.score; });
-    pool = pool.slice(0, 45);
-    var LO = 1 / 2.2, HI = 1 / 1.9, found = [], steps = 0;
-    function dfs(start, chosen, prod, used) {
-      if (++steps > 300000) return;
-      if (chosen.length >= 3 && prod >= LO && prod <= HI) {
-        found.push({ legs: chosen.slice(), prod: prod, score: chosen.reduce(function (s, l) { return s + l.score; }, 0) / chosen.length - 0.01 * chosen.length });
-      }
-      if (chosen.length === 5 || prod < LO) return;
-      for (var i = start; i < pool.length; i++) {
-        var l = pool[i];
-        if (used[l.slug]) continue;
-        if (chosen.filter(function (c) { return c.type === l.type; }).length >= 2) continue;  /* mix the market types */
-        if (prod * l.price < LO) continue;
-        used[l.slug] = 1; chosen.push(l);
-        dfs(i + 1, chosen, prod * l.price, used);
-        chosen.pop(); used[l.slug] = 0;
-      }
-    }
-    dfs(0, [], 1, {});
-    found.sort(function (a, b) { return b.score - a.score; });
-    var picks = [];
-    for (var i = 0; i < found.length && picks.length < 3; i++) {
-      var f = found[i];
-      var overlap = picks.some(function (p) { return f.legs.filter(function (l) { return p.legs.some(function (q) { return q.slug === l.slug; }); }).length > 1; });
-      if (!overlap) picks.push(f);
-    }
-    if (!picks.length) { msg.textContent = "No combo fits these conditions; widen the time window, leagues or leg types."; return; }
-    var pending = vis.filter(function (m) { return m.statsState === "loading" || m.moreState === "loading"; }).length;
-    msg.textContent = picks.length + (picks.length === 1 ? " suggestion" : " suggestions") + (pending ? " · " + pending + (pending === 1 ? " match is" : " matches are") + " still loading; try again shortly." : "");
+    /* One leg per match; each leg's odds come from its price, its value from the calibrated, adjusted stats probability. */
+    var groups = [];
+    Object.keys(byMatch).forEach(function (k) {
+      var g = byMatch[k].filter(function (l) { return l.statP != null && l.adjP > 0; }).map(function (l) { return { cost: -Math.log(l.price), val: Math.log(l.adjP), l: l }; });
+      if (g.length) groups.push(g);
+    });
+    var n = S.maxLegs || CL.ANY_LEGS, nLabel = S.maxLegs ? "at most " + S.maxLegs + " legs" : "any number of legs (up to " + CL.ANY_LEGS + ")";
+    var btn = document.getElementById("suggest");
+    btn.disabled = true;
+    msg.textContent = "Searching " + groups.length + (groups.length === 1 ? " match…" : " matches…");
+    CL.comboSearch(groups, { lo: Math.log(1.9), hi: Math.log(2.15), maxK: n }).then(function (job) {
+      btn.disabled = false;
+      var best = job.best(n);
+      if (!best) { msg.textContent = "No combo at odds 1.90 to 2.15 with " + nLabel + " fits these conditions. Allow more legs, or widen the time window, leagues or leg types."; return; }
+      var p = { legs: best.legs.map(function (x) { return x.l; }), prod: Math.exp(-best.cost), calP: Math.exp(best.val) };
+      var pending = vis.filter(function (m) { return m.statsState === "loading" || m.moreState === "loading"; }).length;
+      msg.textContent = "Best combo with " + nLabel + ": calibrated chance " + pct(p.calP) + (pending ? " · " + pending + (pending === 1 ? " match is" : " matches are") + " still loading; try again shortly." : "");
+      drawPicks([p]);
+    });
+  }
+  function drawPicks(picks) {
+    var out = document.getElementById("suggest-out");
     var L = CL.ladder();
     picks.forEach(function (p, n) {
       var odds = 1 / p.prod;
@@ -1282,8 +1288,8 @@
       var use = el("button", { type: "button", class: "x-cta", text: "Use" });
       use.addEventListener("click", function () { CL.setSlip(p.legs.map(function (l) { return Object.assign({}, l); })); document.getElementById("slip").scrollIntoView({ behavior: "smooth", block: "start" }); });
       out.append(el("div", null,
-        el("h3", null, "Suggestion " + (n + 1)),
-        el("p", { class: "quote" }, "Odds ", el("bdi", null, odds.toFixed(2)), " · payout ", el("bdi", null, CL.money(L.stake * odds))),
+        el("h3", null, "Suggested combo · " + p.legs.length + " legs"),
+        el("p", { class: "quote" }, "Odds ", el("bdi", null, odds.toFixed(2)), " · payout ", el("bdi", null, CL.money(L.stake * odds)), " · calibrated chance ", el("bdi", null, pct(p.calP))),
         ul,
         el("div", { class: "x-row", style: "margin-top:12px" }, use)));
     });
@@ -1295,7 +1301,7 @@
   CL.onSlip = function () { renderList(); };
   CL.onData = function () { renderStamp(); renderList(); };
   function init() {
-    renderTabs(); renderLeagues(); renderSuggestTypes();
+    renderTabs(); renderLeagues(); renderSuggestTypes(); renderMaxLegs();
     document.getElementById("refresh").addEventListener("click", loadEvents);
     document.getElementById("suggest").addEventListener("click", suggest);
     document.getElementById("league-all").addEventListener("click", function () { LEAGUES.forEach(function (l) { S.leagues.add(l.code); }); renderLeagues(); filtersChanged(); });

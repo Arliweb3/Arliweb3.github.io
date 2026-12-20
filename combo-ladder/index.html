@@ -43,6 +43,7 @@
       .x-input { width: 100%; min-height: var(--tap); padding: 8px 12px; border-radius: var(--r-s); border: 1px solid var(--stroke-primary); background: var(--fill-primary-on); color: var(--text-primary); font: var(--type-body); }
       textarea.x-input { min-height: 96px; resize: vertical; }
       .x-btn, .x-cta, .x-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--tap); padding: 6px 14px; border-radius: var(--r-s); border: 1px solid var(--stroke-primary); background: var(--fill-primary-on); color: var(--text-primary); font: var(--type-tag); text-decoration: none; cursor: pointer; transition: box-shadow var(--dur-quick) ease; }
+      .x-toggle { min-width: var(--tap); }
       .x-btn:hover, .x-toggle:hover { box-shadow: inset 0 0 0 100px var(--hover-wash); }
       .x-cta { padding: 6px 20px; border: 0; border-radius: var(--r-pill); background: var(--fill-primary); color: var(--text-primary-on); font: var(--type-body-strong); }
       .x-cta:hover { box-shadow: inset 0 0 0 100px var(--hover-wash-primary-on); }
@@ -215,8 +216,9 @@
 
             <div class="x-panel">
               <h3>Auto suggest</h3>
-              <p class="x-msg">Three combos from separate matches, each leg priced at least 0.60, favoring high confidence, positive edge and higher trading volume.</p>
+              <p class="x-msg">The combo at odds 1.90 to 2.15 with the highest product of calibrated stats probabilities, one leg per match, each leg priced at least 0.60.</p>
               <div class="x-row" role="group" aria-label="Leg types in suggestions" id="suggest-types"></div>
+              <div class="x-row" role="group" aria-label="Max legs" id="suggest-max"></div>
               <div class="x-row">
                 <button type="button" class="x-cta" id="suggest">Suggest combos</button>
                 <span class="x-msg" id="suggest-msg"></span>
@@ -260,7 +262,7 @@
               </div>
             </div>
             <div id="bt-out" class="x-stack"></div>
-            <p class="fineprint">Stats probability only (no Polymarket price, no intel nudges). Gap = actual minus predicted; Brier = mean squared error, lower is better. BTTS uses the same Poisson-and-frequency blend as Over 1.5 and 2.5. The combo takes each day's highest-probability legs, one per match, until odds (product of 1/probability) reach 1.90. A band overconfident by more than 5 pts on 50+ predictions shrinks that market's live stats probability toward 50%, for this visit only.</p>
+            <p class="fineprint">Stats probability only (no Polymarket price, no intel nudges). Gap = actual minus predicted; Brier = mean squared error, lower is better. BTTS uses the same Poisson-and-frequency blend as Over 1.5. Each day's combo is the one at odds 1.90 to 2.15 (product of 1/calibrated probability), one leg per match, with the highest product of calibrated probabilities, run once per max-legs setting. A band overconfident by more than 5 pts on 50+ predictions shrinks that market's live stats probability toward 50%, for this visit only.</p>
           </div>
         </section>
 
@@ -287,11 +289,11 @@
       <a href="#builder">Slip</a>
     </div>
     <script type="application/json" id="intel-file" src="intel.json"></script>
-    <script src="hark.js?v=11"></script>
-    <script src="ladder.js?v=11"></script>
-    <script src="markets.js?v=11"></script>
-    <script src="pmstats.js?v=11"></script>
-    <script src="fsstats.js?v=11"></script>
-    <script src="backtest.js?v=11"></script>
+    <script src="hark.js?v=12"></script>
+    <script src="ladder.js?v=12"></script>
+    <script src="markets.js?v=12"></script>
+    <script src="pmstats.js?v=12"></script>
+    <script src="fsstats.js?v=12"></script>
+    <script src="backtest.js?v=12"></script>
   </body>
 </html>
