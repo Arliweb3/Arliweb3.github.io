@@ -37,6 +37,10 @@
     ["Atlético Madrid", "Atl. Madrid", "Atletico Madrid"], ["Athletic Club", "Ath Bilbao", "Athletic Bilbao"],
     ["Borussia Dortmund", "Dortmund"], ["Bayern Munich", "Bayern", "Bayern München"], ["Bayer Leverkusen", "Leverkusen"],
     ["RB Leipzig"], ["Sporting CP"], ["Dinamo Zagreb", "Din. Zagreb"], ["Olympiacos", "Olympiacos Piraeus"],
+    ["KSC Lokeren-Temse", "Sporting Lokeren"], ["Koninklijke Lierse Sportkring", "K. Lierse S.K.", "Lierse"], ["Jong KRC Genk", "Genk U23"],
+    ["FC Universitatea Cluj", "U. Cluj", "Universitatea Cluj"], ["Go Ahead Eagles", "G.A. Eagles"], ["HUS Agadir", "Hassania Agadir"],
+    ["RCA Zemamra", "Renaissance Zemamra"], ["Club Brugge", "Club Brugge KV"], ["Rot-Weiss Essen", "RW Essen"],
+    ["Olympique Lyonnais", "Lyon"], ["Lille OSC", "Lille"], ["AS Monaco FC", "Monaco"], ["Racing Club de Lens", "Lens"],
   ];
   var aliasOf = new Map();
   ALIASES.forEach(function (g) {
