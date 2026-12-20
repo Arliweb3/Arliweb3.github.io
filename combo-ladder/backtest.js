@@ -21,7 +21,7 @@
   ];
   /* Markets that can be combo legs (BTTS has no live tab). */
   var LEG_MK = { o15: 1, fh05: 1, dc1x: 1, dcx2: 1, mlh: 1, mla: 1, sp15d: 1, sp15f: 1 };
-  var VERSION = "v18";
+  var VERSION = "v19";
   var BANDS = [
     { lo: 0.6, hi: 0.7, label: "60–70%" }, { lo: 0.7, hi: 0.8, label: "70–80%" },
     { lo: 0.8, hi: 0.9, label: "80–90%" }, { lo: 0.9, hi: 1.01, label: "90%+" },
@@ -79,18 +79,13 @@
     var ht = g.hh != null && g.ah != null;
     return { date: g.date, home: home, gf: home ? g.hf : g.af, ga: home ? g.af : g.hf, hf: ht ? (home ? g.hh : g.ah) : null, ha: ht ? (home ? g.ah : g.hh) : null, ht: ht };
   }
-  function parse(raw) {
-    var games = [];
-    (raw && Array.isArray(raw.matches) ? raw.matches : []).forEach(function (r) {
-      if (!Array.isArray(r) || r.length < 5) return;
-      var hf = Number(r[3]), af = Number(r[4]);
-      if (isNaN(hf) || isNaN(af) || !r[1] || !r[2]) return;
-      var hh = r[5] == null || r[5] === "" ? null : Number(r[5]), ah = r[6] == null || r[6] === "" ? null : Number(r[6]);
-      if (isNaN(hh) || isNaN(ah)) hh = ah = null;
-      games.push({ date: new Date(Number(r[0]) * 1000), home: String(r[1]), away: String(r[2]), hf: hf, af: af, hh: hh, ah: ah });
-    });
-    games.sort(function (a, b) { return a.date - b.date; });
-    return games;
+  function parseRow(r) {
+    if (!Array.isArray(r) || r.length < 5) return null;
+    var hf = Number(r[3]), af = Number(r[4]);
+    if (isNaN(hf) || isNaN(af) || !r[1] || !r[2]) return null;
+    var hh = r[5] == null || r[5] === "" ? null : Number(r[5]), ah = r[6] == null || r[6] === "" ? null : Number(r[6]);
+    if (isNaN(hh) || isNaN(ah)) hh = ah = null;
+    return { date: new Date(Number(r[0]) * 1000), home: String(r[1]), away: String(r[2]), hf: hf, af: af, hh: hh, ah: ah };
   }
   /* Predictions for one match, from both teams' earlier games. */
   function predict(g, hHist, aHist) {
@@ -142,9 +137,20 @@
     var t0 = now(), J = job;
     while (now() - t0 < BUDGET) {
       if (!J.games) {
-        if (J.li >= J.codes.length) { finish(); return; }
-        J.code = J.codes[J.li];
-        J.games = parse(FS.data.leagues[J.code]); J.gi = 0; J.hist = new Map();
+        if (J.li >= J.codes.length) { J.phase = 0; idle(finishStep); return; }
+        /* Each league's rows are parsed 400 at a time, so a big league never blocks a chunk. */
+        if (!J.rows) {
+          J.code = J.codes[J.li];
+          var raw = FS.data.leagues[J.code];
+          J.rows = raw && Array.isArray(raw.matches) ? raw.matches : []; J.ri = 0; J.parsed = [];
+          continue;
+        }
+        var stop = Math.min(J.rows.length, J.ri + 400);
+        for (; J.ri < stop; J.ri++) { var pg = parseRow(J.rows[J.ri]); if (pg) J.parsed.push(pg); }
+        if (J.ri >= J.rows.length) {
+          J.parsed.sort(function (a, b) { return a.date - b.date; });
+          J.games = J.parsed; J.rows = null; J.parsed = null; J.gi = 0; J.hist = new Map();
+        }
         continue;
       }
       if (J.gi >= J.games.length) { J.games = null; J.li++; continue; }
@@ -175,42 +181,64 @@
     list.forEach(function (x) { sp += x.p; sy += x.y; sb += (x.p - x.y) * (x.p - x.y); });
     return { n: n, pred: sp / n, act: sy / n, brier: sb / n };
   }
-  function finish() {
-    var J = job, preds = J.preds, markets = {};
-    MARKETS.forEach(function (M) {
-      var list = preds.filter(function (x) { return x.m === M.id; });
-      var bands = BANDS.map(function (B) { var s = summary(list.filter(function (x) { return x.p >= B.lo && x.p < B.hi; })); s.label = B.label; return s; });
-      var hot = bands.filter(function (b) { return b.n >= 50 && (b.pred - b.act) * 100 > 5; });
-      var f = null;
-      if (hot.length) {
-        var num = 0, den = 0;
-        hot.forEach(function (b) { num += b.n * (b.act - 0.5); den += b.n * (b.pred - 0.5); });
-        f = den > 0 ? Math.max(0.5, Math.min(1, num / den)) : null;
-        if (f != null && f > 0.995) f = null;
-        if (f != null) f = Math.round(f * 100) / 100;
+  function marketSummary(list) {
+    var bands = BANDS.map(function (B) { var s = summary(list.filter(function (x) { return x.p >= B.lo && x.p < B.hi; })); s.label = B.label; return s; });
+    var hot = bands.filter(function (b) { return b.n >= 50 && (b.pred - b.act) * 100 > 5; });
+    var f = null;
+    if (hot.length) {
+      var num = 0, den = 0;
+      hot.forEach(function (b) { num += b.n * (b.act - 0.5); den += b.n * (b.pred - 0.5); });
+      f = den > 0 ? Math.max(0.5, Math.min(1, num / den)) : null;
+      if (f != null && f > 0.995) f = null;
+      if (f != null) f = Math.round(f * 100) / 100;
+    }
+    return { all: summary(list), bands: bands, factor: f, hot: hot.map(function (b) { return b.label; }) };
+  }
+  /* Scoring in idle chunks: group predictions by market and day (2,000 at a time), one market's bands per pass, then the top pick per day. */
+  function finishStep() {
+    var t0 = now(), J = job;
+    while (now() - t0 < BUDGET) {
+      if (J.phase === 0) {
+        if (J.pi == null) { J.pi = 0; J.byMk = {}; J.byDay = new Map(); }
+        var stop = Math.min(J.preds.length, J.pi + 2000);
+        for (; J.pi < stop; J.pi++) {
+          var x = J.preds[J.pi], d = J.byDay.get(x.day);
+          (J.byMk[x.m] || (J.byMk[x.m] = [])).push(x);
+          if (!d) J.byDay.set(x.day, d = []);
+          d.push(x);
+        }
+        if (J.pi >= J.preds.length) { J.phase = 1; J.mi = 0; J.markets = {}; }
+        continue;
       }
-      markets[M.id] = { all: summary(list), bands: bands, factor: f, hot: hot.map(function (b) { return b.label; }) };
-    });
-    /* Top pick per day (raw stats probability). */
-    var byDay = new Map();
-    preds.forEach(function (x) { if (!byDay.has(x.day)) byDay.set(x.day, []); byDay.get(x.day).push(x); });
-    var days = Array.from(byDay.keys()).sort();
-    var top = { n: 0, hit: 0 };
-    days.forEach(function (d) {
-      var list = byDay.get(d).slice().sort(function (a, b) { return b.p - a.p; });
-      top.n++; top.hit += list[0].y;
-    });
+      if (J.phase === 1) {
+        if (J.mi >= MARKETS.length) { J.phase = 2; J.days = Array.from(J.byDay.keys()).sort(); J.ti = 0; J.top = { n: 0, hit: 0 }; continue; }
+        var M = MARKETS[J.mi++];
+        J.markets[M.id] = marketSummary(J.byMk[M.id] || []);
+        continue;
+      }
+      /* Top pick per day (raw stats probability). */
+      if (J.ti >= J.days.length) { setupCombos(J); idle(comboStep); return; }
+      var list = J.byDay.get(J.days[J.ti++]), top = list[0];
+      for (var i = 1; i < list.length; i++) if (list[i].p > top.p) top = list[i];
+      J.top.n++; J.top.hit += top.y;
+    }
+    BT.progress = "scoring";
+    var s = document.getElementById("bt-status");
+    if (s) s.textContent = "Running… " + BT.progress;
+    idle(finishStep);
+  }
+  function setupCombos(J) {
+    var markets = J.markets;
     BT.factors = {};
     MARKETS.forEach(function (M) { if (markets[M.id].factor) BT.factors[M.id] = markets[M.id].factor; });
-    J.partial = { markets: markets, preds: preds.length, matches: J.matches, top: top, from: J.start, to: J.end };
-    J.byDay = byDay; J.days = days; J.di = 0; J.q = null;
+    J.partial = { markets: markets, preds: J.preds.length, matches: J.matches, top: J.top, from: J.start, to: J.end };
+    J.byMk = null; J.di = 0; J.q = null;
     J.combos = [];
     POOLS.forEach(function (filt) {
       SETTINGS.forEach(function (n) {
         [true, false].forEach(function (mixed) { J.combos.push({ n: n, mixed: mixed, filt: filt, days: 0, won: 0, legs: 0, odds: 0, streak: 0, best: 0, none: 0, cal: [] }); });
       });
     });
-    idle(comboStep);
   }
 
   /* ---------- Daily ~2.0 combo, per max-legs setting: odds 1.90 to 2.15 from calibrated probabilities, one leg per match,
@@ -224,32 +252,42 @@
     return f ? Math.max(0.02, Math.min(0.98, 0.5 + f * (x.p - 0.5))) : x.p;
   }
   function inPool(x, p) { return x.ng >= POOL_GAMES && p >= (x.m === "mlh" || x.m === "mla" ? ML_MIN : POOL_MIN) - 1e-9; }
+  /* Per day: the leg pools are built 1,000 predictions at a time, then four searches (pool ≥75% / unfiltered × mixed / any)
+     run a few matches per chunk and serve all 16 settings. A search step is skipped when its last match's cost would overrun the chunk. */
   function comboStep() {
-    var t0 = now(), J = job;
+    var t0 = now(), J = job, worked = false;
     while (now() - t0 < BUDGET) {
       if (J.di >= J.days.length) { comboDone(); return; }
       if (!J.q) {
-        var all = new Map(), filt = new Map();
-        J.byDay.get(J.days[J.di]).forEach(function (x) {
-          if (!LEG_MK[x.m]) return;
+        if (!J.pool) J.pool = { all: new Map(), filt: new Map(), list: J.byDay.get(J.days[J.di]), i: 0 };
+        var P = J.pool, stop = Math.min(P.list.length, P.i + 1000);
+        for (; P.i < stop; P.i++) {
+          var x = P.list[P.i];
+          if (!LEG_MK[x.m]) continue;
           var p = calP(x);
-          if (!(p > 0 && p < 1)) return;
+          if (!(p > 0 && p < 1)) continue;
           var leg = { cost: -Math.log(p), val: Math.log(p), x: x, p: p, t: GROUP_OF[x.m] };
-          if (!all.has(x.id)) all.set(x.id, []);
-          all.get(x.id).push(leg);
-          if (inPool(x, p)) { if (!filt.has(x.id)) filt.set(x.id, []); filt.get(x.id).push(leg); }
-        });
+          if (!P.all.has(x.id)) P.all.set(x.id, []);
+          P.all.get(x.id).push(leg);
+          if (inPool(x, p)) { if (!P.filt.has(x.id)) P.filt.set(x.id, []); P.filt.get(x.id).push(leg); }
+        }
+        worked = true;
+        if (P.i < P.list.length) continue;
         var lo = Math.log(1.9), hi = Math.log(2.15);
         J.q = [];
-        [[true, filt], [false, all]].forEach(function (pp) {
+        [[true, P.filt], [false, P.all]].forEach(function (pp) {
           var gs = Array.from(pp[1].values());
           J.q.push({ filt: pp[0], mixed: false, job: CL.comboJob(gs, { lo: lo, hi: hi, maxK: CL.ANY_LEGS }) });
           J.q.push({ filt: pp[0], mixed: true, job: CL.comboJob(gs, { lo: lo, hi: hi, maxK: CL.MIXED_MAX, mixed: true }) });
         });
-        J.qi = 0;
+        J.qi = 0; J.pool = null;
+        continue;
       }
       if (J.qi < J.q.length) {
-        if (J.q[J.qi].job.step(Math.max(1, BUDGET - (now() - t0)))) J.qi++;
+        var jb = J.q[J.qi].job, left = BUDGET - (now() - t0);
+        if (worked && left < (jb.est ? jb.est() : 0)) break;
+        worked = true;
+        if (jb.step(Math.max(1, left))) J.qi++;
         else break;
         continue;
       }
@@ -294,12 +332,11 @@
     if (LC && LC.cal.length) {
       var sp = 0, sy = 0;
       LC.cal.forEach(function (d) { sp += d.p; sy += d.y; });
-      cs = { n: LC.cal.length, pred: sp / LC.cal.length, act: sy / LC.cal.length, setting: LC, factor: null };
-      if (cs.n >= 15 && cs.pred > 0) cs.factor = Math.round(cs.act / cs.pred * 100) / 100;
+      /* Informational only: the live suggestion's chance is never scaled by this. */
+      cs = { n: LC.cal.length, pred: sp / LC.cal.length, act: sy / LC.cal.length, setting: LC, odds: LC.days ? LC.odds / LC.days : null };
     }
     R.comboStats = cs;
     BT.comboStats = cs;
-    BT.comboFactor = cs && cs.factor != null ? cs.factor : null;
     BT.result = R;
     BT.forKey = J.key;
     BT.state = "done";
@@ -358,7 +395,7 @@
     else if (BT.state === "running") s.textContent = "Running… " + (BT.progress || "");
     else if (BT.state === "nodata") s.textContent = "No Flashscore results to test: " + (FS.err || "results.json unavailable") + ".";
     var R = BT.result;
-    if (!R) { if (BT.state === "idle") s.textContent = "Not run yet."; return; }
+    if (!R) { if (BT.state === "idle") s.textContent = BT.gated ? "Starts once Polymarket prices and stats have loaded (at most 20 s)." : "Not run yet."; return; }
     var bc = R.bestCombo;
     v.textContent = verdict(R) + (bc ? " · Best combo setting: " + comboName(bc.c) + ", " + rate(bc.c.won, bc.c.days) + " won (" + bc.c.won + " of " + bc.c.days + " days)" + (bc.enough ? "" : ", small sample") + ". " + poolLine(R) : "");
     if (BT.state === "done") s.textContent = (BT.cached ? "Cached result · " : "") + R.matches.toLocaleString("en-US") + " matches, " + R.preds.toLocaleString("en-US") + " predictions · " + timeFmt.format(new Date(R.from)) + " to " + timeFmt.format(new Date(R.to)) + " Tehran · run " + timeFmt.format(R.at);
@@ -413,16 +450,22 @@
   }
   function calLine(cs) {
     if (!cs) return el("p", { class: "fineprint", text: "Combo calibration: no combo days for the live default setting yet." });
-    return el("p", { class: "fineprint", text: "Combo calibration (" + comboName(cs.setting) + "): predicted " + pct(cs.pred) + ", actual " + pct(cs.act) + " over " + cs.n + (cs.n === 1 ? " day" : " days") + (cs.factor != null ? " → shown chance × " + cs.factor.toFixed(2) : " → under 15 days, so no factor yet") });
+    return el("p", { class: "fineprint", text: "Backtest combos (model odds ~" + (cs.odds ? cs.odds.toFixed(2) : "1.9") + ", " + comboName(cs.setting) + "): model said " + pct(cs.pred) + ", actually won " + pct(cs.act) + " over " + cs.n + (cs.n === 1 ? " day" : " days") + ". Informational only: backtest legs are picked at model odds, live legs at Polymarket prices, so the suggested combo shows its calibrated chance unscaled." });
   }
 
   function init() {
     var b = document.getElementById("bt-run");
     if (b) b.addEventListener("click", function () { BT.run(); });
+    /* Auto-run once, only after Polymarket prices and stats have loaded (or 20 s have passed), so it never competes with them. */
+    var t0 = Date.now();
+    BT.gated = true;
     render();
-    /* Auto-run once, after load, when the browser is idle. */
-    var go = function () { idle(function () { BT.run(); }); };
-    if (document.readyState === "complete") go(); else window.addEventListener("load", go, { once: true });
+    (function gate() {
+      if (BT.state !== "idle" || BT.result) { BT.gated = false; return; }
+      var ready = K.ready && K.ready();
+      if (ready || Date.now() - t0 >= 20000) { BT.gated = false; idle(function () { BT.run(); }); return; }
+      setTimeout(gate, 500);
+    })();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();

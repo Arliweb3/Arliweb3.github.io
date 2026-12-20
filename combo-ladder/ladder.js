@@ -770,12 +770,18 @@
         for (var a = 0; a < adds.length; a++) { var t2 = nxt[adds[a][0]]; if (!t2 || adds[a][1].v > t2.v) nxt[adds[a][0]] = adds[a][1]; }
       }
     }
+    var last = 0;
     return {
+      /* Stops before a group that would likely run past ms (judged by the last group's cost); always does at least one. */
       step: function (ms) {
-        var t0 = clock();
-        while (gi < groups.length) { one(groups[gi++]); if (clock() - t0 > ms) break; }
+        var t0 = clock(), g0 = gi;
+        while (gi < groups.length) {
+          if (gi > g0 && clock() - t0 + last > ms) break;
+          var t1 = clock(); one(groups[gi++]); last = clock() - t1;
+        }
         return gi >= groups.length;
       },
+      est: function () { return last; },
       best: function (n) {
         var top = null, b0 = Math.round(lo / step);
         for (var k = 2; k <= Math.min(n, K); k++) for (var b = b0; b < nb; b++) {
@@ -825,12 +831,17 @@
         if (!cur || A[2].v > cur.v) best[A[0]][A[1]] = A[2];
       }
     }
+    var last = 0;
     return {
       step: function (ms) {
-        var t0 = clock();
-        while (gi < groups.length) { one(groups[gi++]); if (clock() - t0 > ms) break; }
+        var t0 = clock(), g0 = gi;
+        while (gi < groups.length) {
+          if (gi > g0 && clock() - t0 + last > ms) break;
+          var t1 = clock(); one(groups[gi++]); last = clock() - t1;
+        }
         return gi >= groups.length;
       },
+      est: function () { return last; },
       best: function (n) {
         var top = null, cap = Math.min(n, K);
         for (var m = 0; m < M; m++) {

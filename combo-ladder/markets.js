@@ -85,17 +85,21 @@
 
   /* Each fetch is retried twice (after 1 s, then 3 s) before it counts as failed; a 400 or 404 is final. */
   function finalErr(e) { return e && (e.status === 400 || e.status === 404); }
-  async function getJSON(url, useCache) {
+  /* outer: an optional AbortSignal; once it fires, the fetch stops and is not retried. */
+  async function getJSON(url, useCache, outer) {
     if (useCache && cache.json.has(url)) return cache.json.get(url);
     var p = CL.retry(async function () {
+      if (outer && outer.aborted) { var ab = new Error("stalled"); ab.name = "AbortError"; throw ab; }
       var ctl = new AbortController();
       var t = setTimeout(function () { ctl.abort(); }, 15000);
+      var onOuter = function () { ctl.abort(); };
+      if (outer) outer.addEventListener("abort", onOuter);
       try {
         var r = await fetch(url, { signal: ctl.signal });
         if (!r.ok) { var e = new Error("HTTP " + r.status); e.status = r.status; e.statusText = r.statusText; throw e; }
         return await r.json();
-      } finally { clearTimeout(t); }
-    }, finalErr);
+      } finally { clearTimeout(t); if (outer) outer.removeEventListener("abort", onOuter); }
+    }, function (e) { return finalErr(e) || !!(outer && outer.aborted); });
     if (useCache) { cache.json.set(url, p); p.catch(function () { cache.json.delete(url); }); }
     return p;
   }
@@ -129,26 +133,56 @@
   var BASE_RE = /-\d{4}-\d{2}-\d{2}$/;
 
   /* ---------- Polymarket ---------- */
-  async function loadEvents() {
-    S.loading = true; S.error = ""; S.pmErr = ""; renderStamp(); renderList();
+  /* Gamma rejects limit above 50 without gzip, so page with offset. onPage(n) reports progress for the stall watchdog. */
+  async function fetchEvents(signal, onPage) {
     /* The endDate filter only bounds the query (with 24 h of slack); kickoff comes from startTime. */
     var now = Date.now(), min = new Date(now - 3 * 3600e3), max = new Date(now + 72 * 3600e3);
     var all = [];
     try {
-      /* Gamma rejects limit above 50 without gzip, so page with offset. */
       for (var off = 0; off < 1500; off += 50) {
         var url = GAMMA + "?tag_slug=soccer&closed=false&limit=50&offset=" + off + "&end_date_min=" + encodeURIComponent(min.toISOString()) + "&end_date_max=" + encodeURIComponent(max.toISOString());
-        var page = await getJSON(url, false);
+        var page = await getJSON(url, false, signal);
         if (!Array.isArray(page)) { var be = new Error("unexpected response (not a list of events)"); throw be; }
         all = all.concat(page);
+        onPage(all.length);
         if (page.length < 50) break;
       }
-    } catch (e) {
-      S.loading = false;
-      S.pmErr = CL.errText(e) + (all.length ? " after " + all.length + " events" : "");
-      S.error = "Couldn't fetch matches from Polymarket (" + S.pmErr + "). Press \u201cRetry\u201d under Data sources or \u201cRefresh prices\u201d.";
-      renderStamp(); renderList(); return;
-    }
+    } catch (e) { e.got = all.length; throw e; }
+    return all;
+  }
+  /* A load that makes no progress for 20 s is aborted and started again, up to 3 tries. A newer load supersedes an older one. */
+  var PM_STALL = 20000, PM_TRIES = 3, pmGen = 0;
+  function loadEvents() {
+    var gen = ++pmGen;
+    S.loading = true; S.error = ""; S.pmErr = ""; S.pmNote = ""; renderStamp(); renderList();
+    return new Promise(function (done) {
+      (function attempt(n) {
+        if (gen !== pmGen) return done();
+        var ctl = new AbortController(), stalled = false, dog = null;
+        function arm() { clearTimeout(dog); dog = setTimeout(function () { stalled = true; ctl.abort(); }, PM_STALL); }
+        arm();
+        fetchEvents(ctl.signal, function () { if (gen === pmGen) arm(); }).then(function (all) {
+          clearTimeout(dog);
+          if (gen !== pmGen) return done();
+          S.pmNote = "";
+          applyEvents(all); done();
+        }, function (e) {
+          clearTimeout(dog);
+          if (gen !== pmGen) return done();
+          if (stalled && n < PM_TRIES) {
+            S.pmNote = "no response for 20 s, retrying (try " + (n + 1) + " of " + PM_TRIES + ")";
+            renderStamp(); renderSources();
+            return attempt(n + 1);
+          }
+          S.loading = false; S.pmNote = "";
+          S.pmErr = (stalled ? "no response for 20 s, " + PM_TRIES + " tries" : CL.errText(e)) + (e && e.got ? " after " + e.got + " events" : "");
+          S.error = "Couldn't fetch matches from Polymarket (" + S.pmErr + "). Press \u201cRetry\u201d under Data sources or \u201cRefresh prices\u201d.";
+          renderStamp(); renderList(); done();
+        });
+      })(1);
+    });
+  }
+  function applyEvents(all) {
     var more = {}, old = {};
     S.matches.forEach(function (m) { old[m.slug] = m; });
     all.forEach(function (ev) { if (/-more-markets$/.test(ev.slug || "")) more[ev.slug.replace(/-more-markets$/, "")] = ev; });
@@ -920,7 +954,7 @@
     var n = document.getElementById("stamp");
     var btn = document.getElementById("refresh");
     btn.disabled = S.loading;
-    if (S.loading) { n.className = "x-msg"; n.textContent = "Fetching prices from Polymarket…"; return; }
+    if (S.loading) { n.className = "x-msg"; n.textContent = "Fetching prices from Polymarket…" + (S.pmNote ? " (" + S.pmNote + ")" : ""); return; }
     if (S.error) { n.className = "x-msg x-msg--err"; n.textContent = S.error; return; }
     n.className = "x-msg";
     var nv = visible().length;
@@ -950,7 +984,7 @@
     /* Polymarket */
     var moreErr = S.matches.filter(function (m) { return m.moreState === "err"; }).length;
     var pmState = S.loading ? "loading" : S.pmErr ? "err" : !S.stamp ? "loading" : moreErr ? "warn" : "ok";
-    var pmText = S.loading ? "Fetching events from gamma-api.polymarket.com…"
+    var pmText = S.loading ? "Fetching events from gamma-api.polymarket.com…" + (S.pmNote ? " " + S.pmNote : "")
       : S.pmErr ? S.pmErr
       : !S.stamp ? "Waiting…"
       : S.matches.length + (S.matches.length === 1 ? " game" : " games") + " (" + vis.length + " in this window)" + (moreErr ? " · goals and spread markets failed for " + moreErr + ": " + (S.moreErr || "error") : "");
@@ -1294,7 +1328,7 @@
   function suggest() {
     var msg = document.getElementById("suggest-msg"), out = document.getElementById("suggest-out");
     out.textContent = "";
-    if (!S.matches.length) { msg.textContent = "Prices need to load first."; return; }
+    if (!S.matches.length) { msg.textContent = S.loading ? "Prices are still loading from Polymarket; try again in a moment." : "Prices need to load first: press \u201cRefresh prices\u201d."; return; }
     var vis = visible();
     var maxVol = Math.max.apply(null, vis.map(function (m) { return m.volume; }).concat([1]));
     var byMatch = {}, poolLegs = {};
@@ -1339,11 +1373,9 @@
       drawPicks([p]);
     });
   }
-  /* Shown combo chance: the model's product × the backtest's combo factor (capped at 99%), with the model figure small. */
+  /* Shown combo chance: the product of the legs' calibrated stats probabilities, unscaled. */
   function chanceNodes(calP) {
-    var F = CL.bt && CL.bt.comboFactor;
-    if (F == null || !(F >= 0)) return ["calibrated chance ", el("bdi", null, pct(calP))];
-    return ["realistic chance ", el("bdi", null, pct(Math.min(0.99, calP * F))), " ", el("small", null, "model ", el("bdi", null, pct(calP)))];
+    return ["calibrated chance ", el("bdi", null, pct(calP))];
   }
   CL.comboChanceNodes = chanceNodes;
   function drawPicks(picks) {
@@ -1367,7 +1399,14 @@
 
   /* ---------- Wiring ---------- */
   function matchBySlug(slug) { for (var i = 0; i < S.matches.length; i++) if (S.matches[i].slug === slug) return S.matches[i]; return null; }
-  CL._mk = { model: model, soon: soon, getJSON: getJSON, parseArr: parseArr, sim: sim, parseDate: parseDate, GAMMA: GAMMA, matchBySlug: matchBySlug };
+  /* True once Polymarket prices have loaded (or failed for good) and no visible match is still loading its stats. */
+  function ready() {
+    if (S.loading || (!S.stamp && !S.error)) return false;
+    var fs = CL.fs;
+    if (fs && (fs.state === "idle" || fs.state === "loading" || (fs.busy && fs.busy()))) return false;
+    return !visible().some(function (m) { return m.statsState === "loading" || m.pmState === "loading"; });
+  }
+  CL._mk = { model: model, soon: soon, ready: ready, getJSON: getJSON, parseArr: parseArr, sim: sim, parseDate: parseDate, GAMMA: GAMMA, matchBySlug: matchBySlug };
   CL.onSlip = function () { renderList(); };
   CL.onData = function () { renderStamp(); renderList(); };
   function init() {

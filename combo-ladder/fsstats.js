@@ -279,6 +279,8 @@
     charge(now() - t0);
     return put(m, r);
   };
+  /* True while queued matches are still waiting for their Flashscore stats. */
+  FS.busy = function () { return draining || queue.length > 0; };
   FS.is = function (m) { return !!(m && m.stats && m.stats.src === "fs"); };
 
   /* ---------- Standings: Flashscore table, zones from Wikipedia when intel has that league, otherwise approximate by rank. ---------- */
