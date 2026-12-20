@@ -150,6 +150,9 @@
       .x-src .x-btn { grid-area: btn; }
       .x-st--ok::before { background: var(--fill-system-green); }
       .x-st--wait::before { background: var(--text-secondary); opacity: 0.5; }
+
+      /* Backtest */
+      .x-bt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 20px; }
     </style>
   </head>
   <body>
@@ -242,6 +245,25 @@
           <div id="market-list" role="tabpanel" aria-live="polite"></div>
         </section>
 
+        <section class="section" id="backtest" data-nav="Backtest">
+          <div class="head">
+            <p class="head__eyebrow">Backtest · last 28 days</p>
+            <h2>Is the stats confidence honest?</h2>
+            <p class="head__sub">Every finished match in the last 28 days, re-predicted from each team's games before kickoff only: same last 10 and venue 10, same model as the tabs. Matches where either team had under 5 earlier games are skipped.</p>
+          </div>
+          <div class="x-stack">
+            <div class="x-panel">
+              <p class="x-msg x-msg--ok" id="bt-verdict" aria-live="polite">The verdict appears once the backtest has run.</p>
+              <div class="x-row">
+                <button type="button" class="x-cta" id="bt-run">Run backtest</button>
+                <span class="x-msg" id="bt-status">Not run yet.</span>
+              </div>
+            </div>
+            <div id="bt-out" class="x-stack"></div>
+            <p class="fineprint">Stats probability only (no Polymarket price, no intel nudges). Gap = actual minus predicted; Brier = mean squared error, lower is better. BTTS uses the same Poisson-and-frequency blend as Over 1.5 and 2.5. The combo takes each day's highest-probability legs, one per match, until odds (product of 1/probability) reach 1.90. A band overconfident by more than 5 pts on 50+ predictions shrinks that market's live stats probability toward 50%, for this visit only.</p>
+          </div>
+        </section>
+
         <section class="section" id="stats" data-nav="Stats">
           <div class="head">
             <h2>Ladder record</h2>
@@ -265,10 +287,11 @@
       <a href="#builder">Slip</a>
     </div>
     <script type="application/json" id="intel-file" src="intel.json"></script>
-    <script src="hark.js?v=9"></script>
-    <script src="ladder.js?v=9"></script>
-    <script src="markets.js?v=9"></script>
-    <script src="pmstats.js?v=9"></script>
-    <script src="fsstats.js?v=10"></script>
+    <script src="hark.js?v=11"></script>
+    <script src="ladder.js?v=11"></script>
+    <script src="markets.js?v=11"></script>
+    <script src="pmstats.js?v=11"></script>
+    <script src="fsstats.js?v=11"></script>
+    <script src="backtest.js?v=11"></script>
   </body>
 </html>

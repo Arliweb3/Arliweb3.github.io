@@ -506,6 +506,7 @@
   function fmtPts(x) { return (x >= 0 ? "+" : "−") + (Math.round(Math.abs(x) * 10) / 10) + " pts"; }
   /* Small, bounded nudges to the stats probability; each one is listed in l.why. */
   function adjustLeg(m, l) {
+    if (CL.bt && CL.bt.shrink) CL.bt.shrink(l);
     var I = intelOf(m), why = [], p = l.statP != null ? l.statP : l.price;
     if (I && I.pc && l.api) {
       var api = l.api.reduce(function (s, k) { return s + I.pc[k]; }, 0);
@@ -539,6 +540,7 @@
   }
   function whyText(l) {
     var base = l.statP != null ? "stats " + pct(l.statP) : "price " + pct(l.price);
+    if (l.calib) base += " (calibrated ×" + l.calib.f.toFixed(2) + " from " + pct(l.calib.raw) + ", backtest)";
     if (!l.why || !l.why.length) return "Why: " + base + ", no adjustments" + (l.hasIntel ? "" : " · No intel");
     return "Why: " + base + " → " + pct(l.adjP) + " · " + l.why.join(" · ");
   }
@@ -973,7 +975,8 @@
         el("span", null, "Odds ", el("b", { class: "x-ltr", text: (1 / l.price).toFixed(2) })),
         el("span", null, "Stats ", el("b", { class: "x-ltr", text: pct(l.statP) })),
         el("span", null, "Confidence ", el("b", { class: "x-ltr", text: pct(l.conf) })),
-        el("span", null, "Edge ", el("b", { class: "x-ltr " + (l.edge == null ? "" : l.edge >= 0 ? "x-pos" : "x-neg"), text: signed(l.edge) }))),
+        el("span", null, "Edge ", el("b", { class: "x-ltr " + (l.edge == null ? "" : l.edge >= 0 ? "x-pos" : "x-neg"), text: signed(l.edge) })),
+        l.calib ? el("span", { class: "chip", text: "calibrated" }) : null),
       el("span", { class: "x-why", text: whyText(l) }));
     b.addEventListener("click", function () {
       var dup = CL.slip.find(function (s) { return s.slug === l.slug && s.key !== l.key; });
