@@ -39,7 +39,7 @@
   var S = {
     matches: [], loading: false, error: "", stamp: null, win: 48,
     leagues: new Set(LEAGUES.map(function (l) { return l.code; })),
-    tab: "goals", suggestTypes: new Set(["fh05", "o15", "dc", "ml", "spread"]), maxLegs: 3, maxLegsSet: false,
+    tab: "goals", suggestTypes: new Set(["fh05", "o15", "dc", "ml", "spread"]), maxLegs: 3, maxLegsSet: false, mixed: true, mixedSet: false,
     shown: 15,
   };
   CL.state = S;
@@ -1231,11 +1231,17 @@
       b.addEventListener("click", function () { S.maxLegs = n; S.maxLegsSet = true; renderMaxLegs(); });
       box.append(b);
     });
+    box.append(el("span", { class: "x-label", style: "margin-inline-start:8px", text: "Types" }));
+    [[true, "Mixed types"], [false, "Any types"]].forEach(function (o) {
+      var b = el("button", { type: "button", class: "x-toggle", "aria-pressed": String(S.mixed === o[0]), title: o[0] ? "At most one leg per market type" : "Any market types, repeats allowed", text: o[1] });
+      b.addEventListener("click", function () { S.mixed = o[0]; S.mixedSet = true; renderMaxLegs(); });
+      box.append(b);
+    });
   }
-  /* The backtest's best setting becomes the default, unless the reader already picked one. 0 = any. */
-  CL.setMaxLegsDefault = function (n) {
-    if (S.maxLegsSet || n == null) return;
-    S.maxLegs = n;
+  /* The backtest's best combination becomes the default, unless the reader already picked. 0 = any. */
+  CL.setMaxLegsDefault = function (n, mixed) {
+    if (n != null && !S.maxLegsSet) S.maxLegs = n;
+    if (mixed != null && !S.mixedSet) S.mixed = !!mixed;
     renderMaxLegs();
   };
   function suggest() {
@@ -1259,17 +1265,18 @@
     /* One leg per match; each leg's odds come from its price, its value from the calibrated, adjusted stats probability. */
     var groups = [];
     Object.keys(byMatch).forEach(function (k) {
-      var g = byMatch[k].filter(function (l) { return l.statP != null && l.adjP > 0; }).map(function (l) { return { cost: -Math.log(l.price), val: Math.log(l.adjP), l: l }; });
+      var g = byMatch[k].filter(function (l) { return l.statP != null && l.adjP > 0; }).map(function (l) { return { cost: -Math.log(l.price), val: Math.log(l.adjP), l: l, t: CL.TYPE_GROUPS.indexOf(l.type) }; });
       if (g.length) groups.push(g);
     });
-    var n = S.maxLegs || CL.ANY_LEGS, nLabel = S.maxLegs ? "at most " + S.maxLegs + " legs" : "any number of legs (up to " + CL.ANY_LEGS + ")";
+    var mixed = S.mixed, cap = mixed ? CL.MIXED_MAX : CL.ANY_LEGS;
+    var n = S.maxLegs || cap, nLabel = (S.maxLegs ? "at most " + S.maxLegs + " legs" : "any number of legs (up to " + cap + ")") + (mixed ? ", one per market type" : ", any types");
     var btn = document.getElementById("suggest");
     btn.disabled = true;
     msg.textContent = "Searching " + groups.length + (groups.length === 1 ? " match…" : " matches…");
-    CL.comboSearch(groups, { lo: Math.log(1.9), hi: Math.log(2.15), maxK: n }).then(function (job) {
+    CL.comboSearch(groups, { lo: Math.log(1.9), hi: Math.log(2.15), maxK: n, mixed: mixed }).then(function (job) {
       btn.disabled = false;
       var best = job.best(n);
-      if (!best) { msg.textContent = "No combo at odds 1.90 to 2.15 with " + nLabel + " fits these conditions. Allow more legs, or widen the time window, leagues or leg types."; return; }
+      if (!best) { msg.textContent = "No combo at odds 1.90 to 2.15 with " + nLabel + " fits these conditions. Allow more legs" + (mixed ? ", switch to Any types," : "") + " or widen the time window, leagues or leg types."; return; }
       var p = { legs: best.legs.map(function (x) { return x.l; }), prod: Math.exp(-best.cost), calP: Math.exp(best.val) };
       var pending = vis.filter(function (m) { return m.statsState === "loading" || m.moreState === "loading"; }).length;
       msg.textContent = "Best combo with " + nLabel + ": calibrated chance " + pct(p.calP) + (pending ? " · " + pending + (pending === 1 ? " match is" : " matches are") + " still loading; try again shortly." : "");

@@ -741,7 +741,11 @@
      Dynamic programming over (legs, cost bucket); buckets align on lo so in-range and below-range states never share one.
      job.step(ms) works for at most ms and returns true when done; job.best(n) = best combo of at most n legs, or null. */
   CL.ANY_LEGS = 10;
+  /* Mixed rule: at most one leg per market type group. Each leg carries t = its group index (0..4). */
+  CL.TYPE_GROUPS = ["o15", "fh05", "dc", "ml", "spread"];
+  CL.MIXED_MAX = CL.TYPE_GROUPS.length;
   CL.comboJob = function (groups, o) {
+    if (o.mixed) return mixedJob(groups, o);
     var lo = o.lo, hi = o.hi, K = o.maxK, step = lo / Math.max(1, Math.round(lo / 0.0025));
     var nb = Math.floor(hi / step) + 1, gi = 0, eps = 1e-9;
     var best = [];
@@ -785,6 +789,65 @@
       },
     };
   };
+  /* Mixed search: states keyed by (mask of type groups used, cost bucket); legs = bits in the mask, at most maxK.
+     Only filled buckets are scanned, so each group stays cheap; job.step / job.best work as above. */
+  function mixedJob(groups, o) {
+    var lo = o.lo, hi = o.hi, T = CL.MIXED_MAX, K = Math.min(o.maxK, T), step = lo / Math.max(1, Math.round(lo / 0.0025));
+    var nb = Math.floor(hi / step) + 1, gi = 0, eps = 1e-9, M = 1 << T;
+    var best = [], filled = [], bits = [];
+    for (var m = 0; m < M; m++) {
+      best.push(new Array(nb)); filled.push([]);
+      var c = 0; for (var q = m; q; q >>= 1) c += q & 1; bits.push(c);
+    }
+    best[0][0] = { v: 0, c: 0, n: null }; filled[0].push(0);
+    var clock = window.performance && performance.now ? function () { return performance.now(); } : Date.now;
+    function one(g) {
+      var adds = [];
+      for (var m = 0; m < M; m++) {
+        if (bits[m] >= K || !filled[m].length) continue;
+        var row = best[m], fl = filled[m];
+        for (var i = 0; i < fl.length; i++) {
+          var s = row[fl[i]];
+          for (var j = 0; j < g.length; j++) {
+            var L = g[j], bit = 1 << L.t;
+            if (L.t == null || L.t < 0 || (m & bit)) continue;
+            var c2 = s.c + L.cost;
+            if (c2 > hi + eps) continue;
+            var m2 = m | bit, b2 = Math.floor(c2 / step + eps), v2 = s.v + L.val, t = best[m2][b2];
+            if (!t || v2 > t.v) adds.push([m2, b2, { v: v2, c: c2, n: { leg: L, prev: s.n } }]);
+          }
+        }
+      }
+      /* Apply after scanning, so one group (match) adds at most one leg to a state. */
+      for (var a = 0; a < adds.length; a++) {
+        var A = adds[a], cur = best[A[0]][A[1]];
+        if (!cur) filled[A[0]].push(A[1]);
+        if (!cur || A[2].v > cur.v) best[A[0]][A[1]] = A[2];
+      }
+    }
+    return {
+      step: function (ms) {
+        var t0 = clock();
+        while (gi < groups.length) { one(groups[gi++]); if (clock() - t0 > ms) break; }
+        return gi >= groups.length;
+      },
+      best: function (n) {
+        var top = null, cap = Math.min(n, K);
+        for (var m = 0; m < M; m++) {
+          if (bits[m] < 2 || bits[m] > cap) continue;
+          var fl = filled[m];
+          for (var i = 0; i < fl.length; i++) {
+            var s = best[m][fl[i]];
+            if (s.c >= lo - eps && s.c <= hi + eps && (!top || s.v > top.v + eps)) top = { v: s.v, c: s.c, n: s.n };
+          }
+        }
+        if (!top) return null;
+        var legs = [];
+        for (var x = top.n; x; x = x.prev) legs.unshift(x.leg);
+        return { legs: legs, cost: top.c, val: top.v };
+      },
+    };
+  }
   /* The same search in idle chunks of at most 8 ms; resolves with the job. */
   CL.comboSearch = function (groups, o) {
     var job = CL.comboJob(groups, o);
