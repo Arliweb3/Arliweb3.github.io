@@ -21,7 +21,7 @@
   ];
   /* Markets that can be combo legs (BTTS has no live tab). */
   var LEG_MK = { o15: 1, fh05: 1, dc1x: 1, dcx2: 1, mlh: 1, mla: 1, sp15d: 1, sp15f: 1 };
-  var VERSION = "v14";
+  var VERSION = "v17";
   var BANDS = [
     { lo: 0.6, hi: 0.7, label: "60–70%" }, { lo: 0.7, hi: 0.8, label: "70–80%" },
     { lo: 0.8, hi: 0.9, label: "80–90%" }, { lo: 0.9, hi: 1.01, label: "90%+" },
@@ -152,7 +152,8 @@
       var hH = J.hist.get(g.home) || [], aH = J.hist.get(g.away) || [];
       if (t >= J.start && t < J.end && g.home !== g.away && hH.length >= MIN_PRIOR && aH.length >= MIN_PRIOR) {
         var id = J.code + "|" + (J.gi - 1), day = dayFmt.format(g.date), name = g.home + " – " + g.away;
-        predict(g, hH, aH).forEach(function (x) { x.id = id; x.day = day; x.name = name; J.preds.push(x); });
+        var ng = Math.min(hH.length, aH.length);
+        predict(g, hH, aH).forEach(function (x) { x.id = id; x.day = day; x.name = name; x.ng = ng; J.preds.push(x); });
         J.matches++;
       }
       /* History grows only after the match is used, so a match never sees itself or anything later. */
@@ -202,10 +203,12 @@
     BT.factors = {};
     MARKETS.forEach(function (M) { if (markets[M.id].factor) BT.factors[M.id] = markets[M.id].factor; });
     J.partial = { markets: markets, preds: preds.length, matches: J.matches, top: top, from: J.start, to: J.end };
-    J.byDay = byDay; J.days = days; J.di = 0; J.cj = null;
+    J.byDay = byDay; J.days = days; J.di = 0; J.q = null;
     J.combos = [];
-    SETTINGS.forEach(function (n) {
-      [true, false].forEach(function (mixed) { J.combos.push({ n: n, mixed: mixed, days: 0, won: 0, legs: 0, odds: 0, streak: 0, best: 0, none: 0 }); });
+    POOLS.forEach(function (filt) {
+      SETTINGS.forEach(function (n) {
+        [true, false].forEach(function (mixed) { J.combos.push({ n: n, mixed: mixed, filt: filt, days: 0, won: 0, legs: 0, odds: 0, streak: 0, best: 0, none: 0 }); });
+      });
     });
     idle(comboStep);
   }
@@ -213,40 +216,53 @@
   /* ---------- Daily ~2.0 combo, per max-legs setting: odds 1.90 to 2.15 from calibrated probabilities, one leg per match,
      the highest product of calibrated probabilities. One search per day serves all four settings. ---------- */
   var SETTINGS = [2, 3, 4, 0];
+  /* Leg pools: true = calibrated ≥75% (ML ≥65%) and both teams 6+ prior games, like the live suggestion; false = every leg. */
+  var POOLS = [true, false], POOL_MIN = 0.75, ML_MIN = 0.65, POOL_GAMES = 6;
   var GROUP_OF = { o15: 0, fh05: 1, dc1x: 2, dcx2: 2, mlh: 3, mla: 3, sp15d: 4, sp15f: 4 };
   function calP(x) {
     var f = BT.factors[x.m];
     return f ? Math.max(0.02, Math.min(0.98, 0.5 + f * (x.p - 0.5))) : x.p;
   }
+  function inPool(x, p) { return x.ng >= POOL_GAMES && p >= (x.m === "mlh" || x.m === "mla" ? ML_MIN : POOL_MIN) - 1e-9; }
   function comboStep() {
     var t0 = now(), J = job;
     while (now() - t0 < BUDGET) {
       if (J.di >= J.days.length) { comboDone(); return; }
-      if (!J.cj) {
-        var byId = new Map();
+      if (!J.q) {
+        var all = new Map(), filt = new Map();
         J.byDay.get(J.days[J.di]).forEach(function (x) {
           if (!LEG_MK[x.m]) return;
           var p = calP(x);
           if (!(p > 0 && p < 1)) return;
-          if (!byId.has(x.id)) byId.set(x.id, []);
-          byId.get(x.id).push({ cost: -Math.log(p), val: Math.log(p), x: x, p: p, t: GROUP_OF[x.m] });
+          var leg = { cost: -Math.log(p), val: Math.log(p), x: x, p: p, t: GROUP_OF[x.m] };
+          if (!all.has(x.id)) all.set(x.id, []);
+          all.get(x.id).push(leg);
+          if (inPool(x, p)) { if (!filt.has(x.id)) filt.set(x.id, []); filt.get(x.id).push(leg); }
         });
-        var gs = Array.from(byId.values()), o = { lo: Math.log(1.9), hi: Math.log(2.15) };
-        J.cj = CL.comboJob(gs, { lo: o.lo, hi: o.hi, maxK: CL.ANY_LEGS });
-        J.cm = CL.comboJob(gs, { lo: o.lo, hi: o.hi, maxK: CL.MIXED_MAX, mixed: true });
-        J.cjDone = false;
+        var lo = Math.log(1.9), hi = Math.log(2.15);
+        J.q = [];
+        [[true, filt], [false, all]].forEach(function (pp) {
+          var gs = Array.from(pp[1].values());
+          J.q.push({ filt: pp[0], mixed: false, job: CL.comboJob(gs, { lo: lo, hi: hi, maxK: CL.ANY_LEGS }) });
+          J.q.push({ filt: pp[0], mixed: true, job: CL.comboJob(gs, { lo: lo, hi: hi, maxK: CL.MIXED_MAX, mixed: true }) });
+        });
+        J.qi = 0;
       }
-      if (!J.cjDone) { J.cjDone = J.cj.step(Math.max(1, BUDGET - (now() - t0))); if (!J.cjDone) break; continue; }
-      if (!J.cm.step(Math.max(1, BUDGET - (now() - t0)))) break;
-      var cj = J.cj, cm = J.cm;
+      if (J.qi < J.q.length) {
+        if (J.q[J.qi].job.step(Math.max(1, BUDGET - (now() - t0)))) J.qi++;
+        else break;
+        continue;
+      }
+      var Q = J.q;
       J.combos.forEach(function (C) {
-        var n = C.n, b = C.mixed ? cm.best(n || CL.MIXED_MAX) : cj.best(n || CL.ANY_LEGS);
+        var e = Q.find(function (q) { return q.filt === C.filt && q.mixed === C.mixed; });
+        var n = C.n, b = e.job.best(n || (C.mixed ? CL.MIXED_MAX : CL.ANY_LEGS));
         if (!b) { C.none++; C.streak = 0; return; }
         var won = b.legs.every(function (l) { return l.x.y === 1; });
         C.days++; C.legs += b.legs.length; C.odds += Math.exp(b.cost);
         if (won) { C.won++; C.streak++; C.best = Math.max(C.best, C.streak); } else C.streak = 0;
       });
-      J.cj = null; J.cm = null; J.di++;
+      J.q = null; J.di++;
     }
     BT.progress = "combo simulation, day " + Math.min(J.di + 1, J.days.length) + " of " + J.days.length;
     var s = document.getElementById("bt-status");
@@ -265,13 +281,18 @@
   function comboDone() {
     var J = job, R = J.partial;
     R.combos = J.combos; R.bestCombo = pickBest(J.combos); R.at = new Date();
+    /* Live default: the best ≥75% setting, unless the best unfiltered one won 2+ more days at no lower win rate. */
+    var bf = pickBest(J.combos.filter(function (c) { return c.filt; })), bu = pickBest(J.combos.filter(function (c) { return !c.filt; }));
+    R.bestF = bf; R.bestU = bu;
+    R.poolAll = !!(bu && bu.enough && (!bf || bu.c.won >= bf.c.won + 2 && bu.c.won / bu.c.days >= bf.c.won / bf.c.days - 1e-9));
+    R.live = R.poolAll ? bu : bf;
     BT.result = R;
     BT.forKey = J.key;
     BT.state = "done";
     job = null;
     render();
     K.soon();
-    if (R.bestCombo && R.bestCombo.enough && CL.setMaxLegsDefault) CL.setMaxLegsDefault(R.bestCombo.c.n, R.bestCombo.c.mixed);
+    if (R.live && R.live.enough && CL.setMaxLegsDefault) CL.setMaxLegsDefault(R.live.c.n, R.live.c.mixed, R.poolAll);
     var w = waiters; waiters = [];
     w.forEach(function (res) { res(BT.result); });
   }
@@ -325,7 +346,7 @@
     var R = BT.result;
     if (!R) { if (BT.state === "idle") s.textContent = "Not run yet."; return; }
     var bc = R.bestCombo;
-    v.textContent = verdict(R) + (bc ? " · Best combo setting: " + comboName(bc.c) + ", " + rate(bc.c.won, bc.c.days) + " won (" + bc.c.won + " of " + bc.c.days + " days)" + (bc.enough ? "" : ", small sample") + "." : "");
+    v.textContent = verdict(R) + (bc ? " · Best combo setting: " + comboName(bc.c) + ", " + rate(bc.c.won, bc.c.days) + " won (" + bc.c.won + " of " + bc.c.days + " days)" + (bc.enough ? "" : ", small sample") + ". " + poolLine(R) : "");
     if (BT.state === "done") s.textContent = (BT.cached ? "Cached result · " : "") + R.matches.toLocaleString("en-US") + " matches, " + R.preds.toLocaleString("en-US") + " predictions · " + timeFmt.format(new Date(R.from)) + " to " + timeFmt.format(new Date(R.to)) + " Tehran · run " + timeFmt.format(R.at);
     out.textContent = "";
     var T = R.top, BC = R.bestCombo, C = BC ? BC.c : null;
@@ -341,25 +362,36 @@
   }
   function legName(n) { return n ? String(n) : "Any"; }
   function typeName(c) { return c.mixed ? "Mixed types" : "Any types"; }
-  function comboName(c) { return "max legs " + legName(c.n) + " · " + typeName(c).toLowerCase(); }
+  function poolName(c) { return c.filt ? "pool ≥75%" : "unfiltered pool"; }
+  function comboName(c) { return "max legs " + legName(c.n) + " · " + typeName(c).toLowerCase() + " · " + poolName(c); }
+  /* What the live suggestion uses, and why. */
+  function poolLine(R) {
+    var L = R.live, F = R.bestF, U = R.bestU;
+    if (!L) return "";
+    if (R.poolAll) return "The unfiltered pool is clearly better: its best setting won " + U.c.won + " of " + U.c.days + " days vs " + (F ? F.c.won + " of " + F.c.days : "none") + " for the ≥75% pool, so the live suggestion uses all shortlist legs (no probability floor) with max legs " + legName(L.c.n) + ", " + typeName(L.c).toLowerCase() + ".";
+    if (!L.enough) return "Under 15 combo days for the ≥75% pool, so the live suggestion keeps 3 legs, mixed types, pool ≥75%.";
+    return "Live suggestion: max legs " + legName(L.c.n) + ", " + typeName(L.c).toLowerCase() + ", pool ≥75% (won " + L.c.won + " of " + L.c.days + " days" + (U ? "; best unfiltered " + U.c.won + " of " + U.c.days : "") + ").";
+  }
   function comboTable(R) {
-    var list = R.combos || [], BC = R.bestCombo;
-    var cols = ["Max legs", "Types", "Days with a combo", "Days won", "Win %", "Avg legs", "Avg odds"];
+    var list = R.combos || [], BC = R.bestCombo, LV = R.live;
+    var cols = ["Max legs", "Types", "Pool", "Days with a combo", "Days won", "Win %", "Avg legs", "Avg odds"];
     var rows = list.map(function (c) {
-      return el("tr", { class: BC && BC.c === c ? "is-highlight" : null },
-        el("th", { scope: "row" }, legName(c.n), BC && BC.c === c ? el("span", { class: "dot", text: "Best" }) : null),
+      var isBest = BC && BC.c === c, isLive = LV && LV.enough && LV.c === c;
+      return el("tr", { class: isBest || isLive ? "is-highlight" : null },
+        el("th", { scope: "row" }, legName(c.n), isBest ? el("span", { class: "dot", text: "Best" }) : isLive ? el("span", { class: "dot", text: "Live default" }) : null),
         cell(cols[1], c.mixed === false ? "Any" : "Mixed", c.mixed === false ? "muted" : null),
-        cell(cols[2], String(c.days), "num"),
-        cell(cols[3], String(c.won), "num"),
-        cell(cols[4], rate(c.won, c.days), "num"),
-        cell(cols[5], c.days ? (c.legs / c.days).toFixed(1) : "—"),
-        cell(cols[6], c.days ? (c.odds / c.days).toFixed(2) : "—"));
+        cell(cols[2], c.filt ? "≥75%, 6+ games" : "Unfiltered", c.filt ? null : "muted"),
+        cell(cols[3], String(c.days), "num"),
+        cell(cols[4], String(c.won), "num"),
+        cell(cols[5], rate(c.won, c.days), "num"),
+        cell(cols[6], c.days ? (c.legs / c.days).toFixed(1) : "—"),
+        cell(cols[7], c.days ? (c.odds / c.days).toFixed(2) : "—"));
     });
     var line = !BC ? "No setting found a combo at odds 1.90 to 2.15 on any day."
-      : "Best: " + comboName(BC.c) + ", won " + BC.c.won + " of " + BC.c.days + " days (" + rate(BC.c.won, BC.c.days) + ")" + (BC.enough ? "; the suggestion now defaults to it unless you picked otherwise." : "; under 15 combo days, so the default stays at 3 legs, mixed types.");
+      : "Best: " + comboName(BC.c) + ", won " + BC.c.won + " of " + BC.c.days + " days (" + rate(BC.c.won, BC.c.days) + "). " + poolLine(R) + (LV && LV.enough ? " It applies unless you picked otherwise." : "");
     return el("div", null,
       el("div", { class: "table-wrap" }, el("table", null,
-        el("caption", null, "Daily ~2.0 combo by max legs, mixed vs any types, last " + DAYS + " days"),
+        el("caption", null, "Daily ~2.0 combo by max legs, types and leg pool (≥75% calibrated, ML ≥65%, both teams 6+ prior games vs unfiltered), last " + DAYS + " days"),
         el("thead", null, el("tr", null, cols.map(function (c) { return el("th", { scope: "col", text: c }); }))),
         el("tbody", null, rows))),
       el("p", { class: "x-msg" + (BC && BC.enough ? " x-msg--ok" : ""), text: line }));

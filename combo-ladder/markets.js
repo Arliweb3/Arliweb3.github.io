@@ -559,14 +559,17 @@
     var st = m.stats;
     return !!(st && st.p && st.home.all && st.away.all && st.home.all.n >= 6 && st.away.all.n >= 6);
   }
-  function passLeg(m, l) {
+  /* Tabs show legs at ≥85% (ML ≥65%); the suggestion pool takes every leg at ≥75% (ML ≥65%) under the same base rules. */
+  var TAB_MIN = 0.85, POOL_MIN = 0.75, ML_MIN = 0.65;
+  function passLeg(m, l, min) {
     if (!realStats(m) || l.statP == null || l.edge == null) return false;
-    if (l.statP < (l.type === "ml" ? 0.65 : 0.85) - 1e-9) return false;
+    var floor = min === 0 ? 0 : l.type === "ml" ? ML_MIN : min || TAB_MIN;
+    if (l.statP < floor - 1e-9) return false;
     if (l.type === "fh05" && m.stats.p.fhSource !== "data") return false;
     return l.edge >= -0.05 - 1e-9;
   }
-  function shortLegs(m, type) {
-    var legs = legsOf(m, type).filter(function (l) { return passLeg(m, l); });
+  function shortLegs(m, type, min) {
+    var legs = legsOf(m, type).filter(function (l) { return passLeg(m, l, min); });
     legs.sort(function (a, b) { return b.conf - a.conf; });
     return type === "spread" ? legs.slice(0, 2) : legs;
   }
@@ -1281,9 +1284,11 @@
     });
   }
   /* The backtest's best combination becomes the default, unless the reader already picked. 0 = any. */
-  CL.setMaxLegsDefault = function (n, mixed) {
+  CL.setMaxLegsDefault = function (n, mixed, poolAll) {
     if (n != null && !S.maxLegsSet) S.maxLegs = n;
     if (mixed != null && !S.mixedSet) S.mixed = !!mixed;
+    /* The pool stays ≥75% unless the backtest found the unfiltered pool clearly better. */
+    S.poolAll = !!poolAll;
     renderMaxLegs();
   };
   function suggest() {
@@ -1292,18 +1297,16 @@
     if (!S.matches.length) { msg.textContent = "Prices need to load first."; return; }
     var vis = visible();
     var maxVol = Math.max.apply(null, vis.map(function (m) { return m.volume; }).concat([1]));
-    var byMatch = {}, topLegs = {};
-    /* Only legs from each tab's top list. */
+    var byMatch = {}, poolLegs = {};
+    /* Every leg that passes the base shortlist rules at ≥75% calibrated (ML ≥65%), not only the tabs' top 10. */
     S.suggestTypes.forEach(function (t) {
-      var tab = TABS.find(function (x) { return x.types.indexOf(t) >= 0; });
-      if (!tab) return;
-      topRows(vis, tab).rows.forEach(function (r) {
-        var ls = r.legs.filter(function (l) { return l.type === t; });
-        topLegs[r.m.slug] = (topLegs[r.m.slug] || []).concat(ls);
+      vis.forEach(function (m) {
+        var ls = shortLegs(m, t, S.poolAll ? 0 : POOL_MIN);
+        if (ls.length) poolLegs[m.slug] = (poolLegs[m.slug] || []).concat(ls);
       });
     });
     vis.forEach(function (m) {
-      var legs = (topLegs[m.slug] || []).slice();
+      var legs = (poolLegs[m.slug] || []).slice();
       /* An edge past ±20 points usually means a stale price on a thin market. */
       legs = legs.filter(function (l) { return l.price >= 0.6 && l.price <= 0.95 && (l.edge == null || (l.edge > -0.08 && l.edge < 0.2)); });
       legs.forEach(function (l) {
@@ -1320,16 +1323,17 @@
     });
     var mixed = S.mixed, cap = mixed ? CL.MIXED_MAX : CL.ANY_LEGS;
     var n = S.maxLegs || cap, nLabel = (S.maxLegs ? "at most " + S.maxLegs + " legs" : "any number of legs (up to " + cap + ")") + (mixed ? ", one per market type" : ", any types");
+    var poolTxt = S.poolAll ? "all shortlist legs, no probability floor (backtest: unfiltered pool clearly better)" : "shortlist legs ≥75% (ML ≥65%)";
     var btn = document.getElementById("suggest");
     btn.disabled = true;
     msg.textContent = "Searching " + groups.length + (groups.length === 1 ? " match…" : " matches…");
     CL.comboSearch(groups, { lo: Math.log(1.9), hi: Math.log(2.15), maxK: n, mixed: mixed }).then(function (job) {
       btn.disabled = false;
       var best = job.best(n);
-      if (!best) { msg.textContent = "No combo at odds 1.90 to 2.15 with " + nLabel + " from top-" + TOP_N + " legs only (" + groups.length + (groups.length === 1 ? " game" : " games") + " qualify). Allow more legs" + (mixed ? ", switch to Any types," : "") + " or widen the time window, leagues or leg types."; return; }
+      if (!best) { msg.textContent = "No combo at odds 1.90 to 2.15 with " + nLabel + " from " + poolTxt + " (" + groups.length + (groups.length === 1 ? " game" : " games") + " qualify). Allow more legs" + (mixed ? ", switch to Any types," : "") + " or widen the time window, leagues or leg types."; return; }
       var p = { legs: best.legs.map(function (x) { return x.l; }), prod: Math.exp(-best.cost), calP: Math.exp(best.val) };
       var pending = vis.filter(function (m) { return m.statsState === "loading" || m.moreState === "loading"; }).length;
-      msg.textContent = "Best combo with " + nLabel + ", top-" + TOP_N + " legs only: calibrated chance " + pct(p.calP) + (pending ? " · " + pending + (pending === 1 ? " match is" : " matches are") + " still loading; try again shortly." : "");
+      msg.textContent = "Best combo with " + nLabel + ", " + poolTxt + ": calibrated chance " + pct(p.calP) + (pending ? " · " + pending + (pending === 1 ? " match is" : " matches are") + " still loading; try again shortly." : "");
       drawPicks([p]);
     });
   }
