@@ -21,7 +21,7 @@
   ];
   /* Markets that can be combo legs (BTTS has no live tab). */
   var LEG_MK = { o15: 1, fh05: 1, dc1x: 1, dcx2: 1, mlh: 1, mla: 1, sp15d: 1, sp15f: 1 };
-  var VERSION = "v17";
+  var VERSION = "v18";
   var BANDS = [
     { lo: 0.6, hi: 0.7, label: "60–70%" }, { lo: 0.7, hi: 0.8, label: "70–80%" },
     { lo: 0.8, hi: 0.9, label: "80–90%" }, { lo: 0.9, hi: 1.01, label: "90%+" },
@@ -207,7 +207,7 @@
     J.combos = [];
     POOLS.forEach(function (filt) {
       SETTINGS.forEach(function (n) {
-        [true, false].forEach(function (mixed) { J.combos.push({ n: n, mixed: mixed, filt: filt, days: 0, won: 0, legs: 0, odds: 0, streak: 0, best: 0, none: 0 }); });
+        [true, false].forEach(function (mixed) { J.combos.push({ n: n, mixed: mixed, filt: filt, days: 0, won: 0, legs: 0, odds: 0, streak: 0, best: 0, none: 0, cal: [] }); });
       });
     });
     idle(comboStep);
@@ -260,6 +260,8 @@
         if (!b) { C.none++; C.streak = 0; return; }
         var won = b.legs.every(function (l) { return l.x.y === 1; });
         C.days++; C.legs += b.legs.length; C.odds += Math.exp(b.cost);
+        /* The model's combo chance that day (product of calibrated leg probabilities), next to the outcome. */
+        C.cal.push({ day: J.days[J.di], p: b.legs.reduce(function (s, l) { return s * l.p; }, 1), y: won ? 1 : 0 });
         if (won) { C.won++; C.streak++; C.best = Math.max(C.best, C.streak); } else C.streak = 0;
       });
       J.q = null; J.di++;
@@ -286,6 +288,18 @@
     R.bestF = bf; R.bestU = bu;
     R.poolAll = !!(bu && bu.enough && (!bf || bu.c.won >= bf.c.won + 2 && bu.c.won / bu.c.days >= bf.c.won / bf.c.days - 1e-9));
     R.live = R.poolAll ? bu : bf;
+    /* Combo calibration on the live default setting (3 legs, mixed, pool ≥75% when the backtest has too few days). */
+    var LC = R.live && R.live.enough ? R.live.c : J.combos.filter(function (c) { return c.n === 3 && c.mixed && c.filt; })[0];
+    var cs = null;
+    if (LC && LC.cal.length) {
+      var sp = 0, sy = 0;
+      LC.cal.forEach(function (d) { sp += d.p; sy += d.y; });
+      cs = { n: LC.cal.length, pred: sp / LC.cal.length, act: sy / LC.cal.length, setting: LC, factor: null };
+      if (cs.n >= 15 && cs.pred > 0) cs.factor = Math.round(cs.act / cs.pred * 100) / 100;
+    }
+    R.comboStats = cs;
+    BT.comboStats = cs;
+    BT.comboFactor = cs && cs.factor != null ? cs.factor : null;
     BT.result = R;
     BT.forKey = J.key;
     BT.state = "done";
@@ -394,7 +408,12 @@
         el("caption", null, "Daily ~2.0 combo by max legs, types and leg pool (≥75% calibrated, ML ≥65%, both teams 6+ prior games vs unfiltered), last " + DAYS + " days"),
         el("thead", null, el("tr", null, cols.map(function (c) { return el("th", { scope: "col", text: c }); }))),
         el("tbody", null, rows))),
-      el("p", { class: "x-msg" + (BC && BC.enough ? " x-msg--ok" : ""), text: line }));
+      el("p", { class: "x-msg" + (BC && BC.enough ? " x-msg--ok" : ""), text: line }),
+      calLine(R.comboStats));
+  }
+  function calLine(cs) {
+    if (!cs) return el("p", { class: "fineprint", text: "Combo calibration: no combo days for the live default setting yet." });
+    return el("p", { class: "fineprint", text: "Combo calibration (" + comboName(cs.setting) + "): predicted " + pct(cs.pred) + ", actual " + pct(cs.act) + " over " + cs.n + (cs.n === 1 ? " day" : " days") + (cs.factor != null ? " → shown chance × " + cs.factor.toFixed(2) : " → under 15 days, so no factor yet") });
   }
 
   function init() {

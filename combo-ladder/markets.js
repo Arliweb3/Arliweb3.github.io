@@ -1333,10 +1333,19 @@
       if (!best) { msg.textContent = "No combo at odds 1.90 to 2.15 with " + nLabel + " from " + poolTxt + " (" + groups.length + (groups.length === 1 ? " game" : " games") + " qualify). Allow more legs" + (mixed ? ", switch to Any types," : "") + " or widen the time window, leagues or leg types."; return; }
       var p = { legs: best.legs.map(function (x) { return x.l; }), prod: Math.exp(-best.cost), calP: Math.exp(best.val) };
       var pending = vis.filter(function (m) { return m.statsState === "loading" || m.moreState === "loading"; }).length;
-      msg.textContent = "Best combo with " + nLabel + ", " + poolTxt + ": calibrated chance " + pct(p.calP) + (pending ? " · " + pending + (pending === 1 ? " match is" : " matches are") + " still loading; try again shortly." : "");
+      msg.textContent = "Best combo with " + nLabel + ", " + poolTxt + ": ";
+      msg.append.apply(msg, chanceNodes(p.calP));
+      if (pending) msg.append(" · " + pending + (pending === 1 ? " match is" : " matches are") + " still loading; try again shortly.");
       drawPicks([p]);
     });
   }
+  /* Shown combo chance: the model's product × the backtest's combo factor (capped at 99%), with the model figure small. */
+  function chanceNodes(calP) {
+    var F = CL.bt && CL.bt.comboFactor;
+    if (F == null || !(F >= 0)) return ["calibrated chance ", el("bdi", null, pct(calP))];
+    return ["realistic chance ", el("bdi", null, pct(Math.min(0.99, calP * F))), " ", el("small", null, "model ", el("bdi", null, pct(calP)))];
+  }
+  CL.comboChanceNodes = chanceNodes;
   function drawPicks(picks) {
     var out = document.getElementById("suggest-out");
     var L = CL.ladder();
@@ -1350,7 +1359,7 @@
       use.addEventListener("click", function () { CL.setSlip(p.legs.map(function (l) { return Object.assign({}, l); })); document.getElementById("slip").scrollIntoView({ behavior: "smooth", block: "start" }); });
       out.append(el("div", null,
         el("h3", null, "Suggested combo · " + p.legs.length + " legs"),
-        el("p", { class: "quote" }, "Odds ", el("bdi", null, odds.toFixed(2)), " · payout ", el("bdi", null, CL.money(L.stake * odds)), " · calibrated chance ", el("bdi", null, pct(p.calP))),
+        el("p", { class: "quote" }, "Odds ", el("bdi", null, odds.toFixed(2)), " · payout ", el("bdi", null, CL.money(L.stake * odds)), " · ", chanceNodes(p.calP)),
         ul,
         el("div", { class: "x-row", style: "margin-top:12px" }, use)));
     });
