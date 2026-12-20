@@ -13,8 +13,15 @@
     { id: "fh05", label: "1H Over 0.5" },
     { id: "dc1x", label: "Double chance home (1X)" },
     { id: "dcx2", label: "Double chance away (X2)" },
+    { id: "mlh", label: "Home win" },
+    { id: "mla", label: "Away win" },
+    { id: "sp15d", label: "Spread +1.5 (both sides)" },
+    { id: "sp15f", label: "Spread −1.5 (both sides)" },
     { id: "btts", label: "BTTS" },
   ];
+  /* Markets that can be combo legs (BTTS has no live tab). */
+  var LEG_MK = { o15: 1, fh05: 1, dc1x: 1, dcx2: 1, mlh: 1, mla: 1, sp15d: 1, sp15f: 1 };
+  var VERSION = "v13";
   var BANDS = [
     { lo: 0.6, hi: 0.7, label: "60–70%" }, { lo: 0.7, hi: 0.8, label: "70–80%" },
     { lo: 0.8, hi: 0.9, label: "80–90%" }, { lo: 0.9, hi: 1.01, label: "90%+" },
@@ -30,6 +37,12 @@
   function marketOf(l) {
     if (l.type === "o15" || l.type === "fh05") return l.type;
     if (l.type === "dc") { var k = String(l.key || ""); if (/:dc-1x$/.test(k)) return "dc1x"; if (/:dc-x2$/.test(k)) return "dcx2"; }
+    if (l.type === "ml") return l.side === "home" ? "mlh" : l.side === "away" ? "mla" : null;
+    if (l.type === "spread") {
+      var line = l.line != null ? Number(l.line) : Number((String(l.key || "").match(/:sp-(?:home|away)-(-?[\d.]+)$/) || [])[1]);
+      if (isNaN(line) || line === 0) return null;
+      return line > 0 ? "sp15d" : "sp15f";
+    }
     return null;
   }
   BT.shrink = function (l) {
@@ -93,13 +106,21 @@
     if (g.hh != null && g.ah != null) add("fh05", P.fh05, g.hh + g.ah >= 1);
     add("dc1x", 1 - P.away, g.hf >= g.af);
     add("dcx2", 1 - P.home, g.af >= g.hf);
+    add("mlh", P.home, g.hf > g.af);
+    add("mla", P.away, g.af > g.hf);
+    if (P.spread) {
+      add("sp15d", P.spread("home", 1.5), g.hf - g.af + 1.5 > 0);
+      add("sp15d", P.spread("away", 1.5), g.af - g.hf + 1.5 > 0);
+      add("sp15f", P.spread("home", -1.5), g.hf - g.af - 1.5 > 0);
+      add("sp15f", P.spread("away", -1.5), g.af - g.hf - 1.5 > 0);
+    }
     add("btts", bt, g.hf > 0 && g.af > 0);
     return out;
   }
 
   /* ---------- Running in idle chunks ---------- */
   var job = null, waiters = [];
-  function dataKey() { return (FS.at ? FS.at.getTime() : 0) + "|" + (FS.total || 0) + "|" + dayFmt.format(new Date()); }
+  function dataKey() { return VERSION + "|" + (FS.at ? FS.at.getTime() : 0) + "|" + (FS.total || 0) + "|" + dayFmt.format(new Date()); }
   BT.run = function () {
     if (BT.state === "running") return job.p;
     if (FS.state === "idle" || FS.state === "loading") {
@@ -200,6 +221,7 @@
       if (!J.cj) {
         var byId = new Map();
         J.byDay.get(J.days[J.di]).forEach(function (x) {
+          if (!LEG_MK[x.m]) return;
           var p = calP(x);
           if (!(p > 0 && p < 1)) return;
           if (!byId.has(x.id)) byId.set(x.id, []);
@@ -304,7 +326,7 @@
     out.append(comboTable(R));
     var applied = MARKETS.filter(function (M) { return R.markets[M.id].factor; });
     out.append(el("p", { class: "x-msg" + (applied.length ? " x-msg--ok" : "") }, applied.length
-      ? "Shrink applied on live cards: " + applied.map(function (M) { var x = R.markets[M.id]; return M.label + " ×" + x.factor.toFixed(2) + " (" + x.hot.join(", ") + " overconfident)"; }).join(" · ") + ". The stats probability moves toward 50% by the factor; BTTS has no live tab."
+      ? "Shrink applied on live cards: " + applied.map(function (M) { var x = R.markets[M.id]; return M.label + " ×" + x.factor.toFixed(2) + " (" + x.hot.join(", ") + " overconfident)"; }).join(" · ") + ". The stats probability moves toward 50% by the factor; spread factors apply to every positive (+1.5) or negative (−1.5) line; BTTS has no live tab."
       : "No band is overconfident by more than 5 pts on 50+ predictions, so live confidence is unchanged."));
     out.append(el("div", { class: "x-bt-grid" }, MARKETS.map(function (M) { return marketTable(M, R.markets[M.id]); })));
   }
