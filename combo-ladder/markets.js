@@ -1320,7 +1320,8 @@
   /* The backtest's best combination becomes the default, unless the reader already picked. 0 = any. */
   CL.setMaxLegsDefault = function (n, mixed, poolAll) {
     if (n != null && !S.maxLegsSet) S.maxLegs = n;
-    if (mixed != null && !S.mixedSet) S.mixed = !!mixed;
+    /* Types always default to Mixed; only the reader can switch to Any. */
+    if (!S.mixedSet) S.mixed = true;
     /* The pool stays ≥75% unless the backtest found the unfiltered pool clearly better. */
     S.poolAll = !!poolAll;
     renderMaxLegs();

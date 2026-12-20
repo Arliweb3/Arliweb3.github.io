@@ -21,7 +21,7 @@
   ];
   /* Markets that can be combo legs (BTTS has no live tab). */
   var LEG_MK = { o15: 1, fh05: 1, dc1x: 1, dcx2: 1, mlh: 1, mla: 1, sp15d: 1, sp15f: 1 };
-  var VERSION = "v19";
+  var VERSION = "v20";
   var BANDS = [
     { lo: 0.6, hi: 0.7, label: "60–70%" }, { lo: 0.7, hi: 0.8, label: "70–80%" },
     { lo: 0.8, hi: 0.9, label: "80–90%" }, { lo: 0.9, hi: 1.01, label: "90%+" },
@@ -321,8 +321,8 @@
   function comboDone() {
     var J = job, R = J.partial;
     R.combos = J.combos; R.bestCombo = pickBest(J.combos); R.at = new Date();
-    /* Live default: the best ≥75% setting, unless the best unfiltered one won 2+ more days at no lower win rate. */
-    var bf = pickBest(J.combos.filter(function (c) { return c.filt; })), bu = pickBest(J.combos.filter(function (c) { return !c.filt; }));
+    /* Live default: always Mixed types; the best Mixed ≥75% setting, unless the best Mixed unfiltered one won 2+ more days at no lower win rate. */
+    var bf = pickBest(J.combos.filter(function (c) { return c.mixed && c.filt; })), bu = pickBest(J.combos.filter(function (c) { return c.mixed && !c.filt; }));
     R.bestF = bf; R.bestU = bu;
     R.poolAll = !!(bu && bu.enough && (!bf || bu.c.won >= bf.c.won + 2 && bu.c.won / bu.c.days >= bf.c.won / bf.c.days - 1e-9));
     R.live = R.poolAll ? bu : bf;
@@ -343,7 +343,7 @@
     job = null;
     render();
     K.soon();
-    if (R.live && R.live.enough && CL.setMaxLegsDefault) CL.setMaxLegsDefault(R.live.c.n, R.live.c.mixed, R.poolAll);
+    if (R.live && R.live.enough && CL.setMaxLegsDefault) CL.setMaxLegsDefault(R.live.c.n, true, R.poolAll);
     var w = waiters; waiters = [];
     w.forEach(function (res) { res(BT.result); });
   }
@@ -419,9 +419,9 @@
   function poolLine(R) {
     var L = R.live, F = R.bestF, U = R.bestU;
     if (!L) return "";
-    if (R.poolAll) return "The unfiltered pool is clearly better: its best setting won " + U.c.won + " of " + U.c.days + " days vs " + (F ? F.c.won + " of " + F.c.days : "none") + " for the ≥75% pool, so the live suggestion uses all shortlist legs (no probability floor) with max legs " + legName(L.c.n) + ", " + typeName(L.c).toLowerCase() + ".";
-    if (!L.enough) return "Under 15 combo days for the ≥75% pool, so the live suggestion keeps 3 legs, mixed types, pool ≥75%.";
-    return "Live suggestion: max legs " + legName(L.c.n) + ", " + typeName(L.c).toLowerCase() + ", pool ≥75% (won " + L.c.won + " of " + L.c.days + " days" + (U ? "; best unfiltered " + U.c.won + " of " + U.c.days : "") + ").";
+    if (R.poolAll) return "Among Mixed settings the unfiltered pool is clearly better: its best won " + U.c.won + " of " + U.c.days + " days vs " + (F ? F.c.won + " of " + F.c.days : "none") + " for the ≥75% pool, so the live default is the best Mixed setting: max legs " + legName(L.c.n) + ", mixed types, all shortlist legs (no probability floor).";
+    if (!L.enough) return "Under 15 Mixed combo days for the ≥75% pool, so the live default keeps 3 legs, mixed types, pool ≥75%.";
+    return "Live default (best Mixed setting): max legs " + legName(L.c.n) + ", mixed types, pool ≥75% (won " + L.c.won + " of " + L.c.days + " days" + (U ? "; best Mixed unfiltered " + U.c.won + " of " + U.c.days : "") + ").";
   }
   function comboTable(R) {
     var list = R.combos || [], BC = R.bestCombo, LV = R.live;
