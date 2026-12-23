@@ -4,21 +4,40 @@ const cam = $('cam'), cv = $('cv'), ctx = cv.getContext('2d'), rctx = $('ring').
 let lm = null, running = false, paused = false, locked = false, face = false, calibrating = false, hasCal = false;
 
 // ---- calibration / thresholds ----
-const DEF = { base: { H: 0, V: 0, bl: 0.1, br: 0.1 }, left: 0.3, right: -0.3, up: 0.25, down: -0.25, blink: 0.5, brow: 0.45 };
+const DEF = { v: 2, base: { H: 0, V: 0, bl: 0.1, br: 0.1 }, left: 0.35, right: -0.35, up: -0.3, down: 0.3, blink: 0.5, brow: 0.45 };
 let cal = structuredClone(DEF);
-try { const r = JSON.parse(localStorage.getItem('eyetube') || '{}'); if (r.cal) { cal = r.cal; hasCal = true; } if (r.sens) $('sens').value = r.sens; if (r.dwell) $('dwell').value = r.dwell; } catch (e) {}
+try { const r = JSON.parse(localStorage.getItem('eyetube') || '{}'); if (r.cal && r.cal.v === 2) { cal = r.cal; hasCal = true; } if (r.sens) $('sens').value = r.sens; if (r.dwell) $('dwell').value = r.dwell; } catch (e) {}
 const save = () => localStorage.setItem('eyetube', JSON.stringify({ cal, sens: $('sens').value, dwell: $('dwell').value }));
 $('sens').oninput = save; $('dwell').oninput = save;
 const sens = () => +$('sens').value, dw = () => +$('dwell').value;
 const th = (target, base) => base + (target - base) / sens(); // higher sensitivity -> closer to baseline
 
-function features(bs) {
-  const m = {}; for (const c of bs.categories) m[c.categoryName] = c.score;
-  return {
-    H: ((m.eyeLookOutLeft + m.eyeLookInRight) - (m.eyeLookOutRight + m.eyeLookInLeft)) / 2,
-    V: ((m.eyeLookUpLeft + m.eyeLookUpRight) - (m.eyeLookDownLeft + m.eyeLookDownRight)) / 2,
-    bL: m.eyeBlinkLeft, bR: m.eyeBlinkRight, br: m.browInnerUp, m
+let sm = null; // smoothed gaze
+function irisRatio(P) {
+  // per eye: iris position relative to the eye corners, normalized by eye width
+  const eye = (c1, c2, iris) => {
+    const a = P[c1], b = P[c2], i = P[iris];
+    const w = Math.hypot(b.x - a.x, b.y - a.y) || 1e-6;
+    const ux = (b.x - a.x) / w, uy = (b.y - a.y) / w; // along-eye axis
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    const dx = i.x - mx, dy = i.y - my;
+    return { h: (dx * ux + dy * uy) / w, v: (-dx * uy + dy * ux) / w };
   };
+  const r = eye(33, 133, 468), l = eye(362, 263, 473);
+  return { h: (r.h + l.h) / 2, v: (r.v + l.v) / 2 };
+}
+function features(bs, P) {
+  const m = {}; for (const c of bs.categories) m[c.categoryName] = c.score;
+  const bL = m.eyeBlinkLeft, bR = m.eyeBlinkRight;
+  const ir = P && P[473] ? irisRatio(P) : { h: 0, v: 0 };
+  // blendshape gaze as a second opinion
+  const bH = ((m.eyeLookOutLeft + m.eyeLookInRight) - (m.eyeLookOutRight + m.eyeLookInLeft)) / 2;
+  const bV = ((m.eyeLookUpLeft + m.eyeLookUpRight) - (m.eyeLookDownLeft + m.eyeLookDownRight)) / 2;
+  const raw = { H: ir.h * 4 + bH * 0.5, V: ir.v * 6 + bV * 0.5 };
+  const blinking = Math.max(bL, bR) > 0.35;
+  if (!sm) sm = raw;
+  else if (!blinking) { sm = { H: sm.H * 0.6 + raw.H * 0.4, V: sm.V * 0.6 + raw.V * 0.4 }; }
+  return { H: sm.H, V: sm.V, bL, bR, br: m.browInnerUp, blinking, m };
 }
 function classify(f) {
   const b = cal.base;
@@ -27,13 +46,18 @@ function classify(f) {
   if (L && R) return 'closed';
   if (L && f.bR < open) return 'winkL';
   if (R && f.bL < open) return 'winkR';
-  const pastH = (t) => { const T = th(t, b.H); return Math.sign(t - b.H) * (f.H - T) > 0; };
-  const pastV = (t) => { const T = th(t, b.V); return Math.sign(t - b.V) * (f.V - T) > 0; };
-  if (pastH(cal.left)) return 'left';
-  if (pastH(cal.right)) return 'right';
-  if (pastV(cal.up)) return 'up';
-  if (pastV(cal.down) && f.bL < bth * 0.9 && f.bR < bth * 0.9) return 'down';
-  if (f.br > th(cal.brow, b.br)) return 'brow';
+  if (f.blinking) return null;
+  // how far toward each calibrated direction (1 = all the way)
+  const toward = (val, base, target) => { const d = target - base; return Math.abs(d) < 1e-3 ? 0 : (val - base) / d; };
+  const sc = {
+    left: toward(f.H, b.H, cal.left), right: toward(f.H, b.H, cal.right),
+    up: toward(f.V, b.V, cal.up), down: toward(f.V, b.V, cal.down)
+  };
+  const ranked = Object.entries(sc).sort((x, y) => y[1] - x[1]);
+  const [best, val] = ranked[0], second = ranked[1][1];
+  const need = 0.6 / sens();
+  if (val > need && val - Math.max(0, second) > 0.3) return best;
+  if (f.br > th(cal.brow, b.br) && val < 0.4) return 'brow';
   return null;
 }
 
@@ -114,7 +138,7 @@ function loop() {
     const ok = r.faceLandmarks && r.faceLandmarks.length && r.faceBlendshapes && r.faceBlendshapes.length;
     if (ok !== face) { face = !!ok; $('face').textContent = face ? 'yes' : 'no'; if (!face) msg('No face — look at the camera.'); }
     drawFace(ok ? r.faceLandmarks[0] : null);
-    if (ok) { lastF = features(r.faceBlendshapes[0]); if (calRun) calRun.push(lastF); step(calibrating ? null : classify(lastF), now); }
+    if (ok) { lastF = features(r.faceBlendshapes[0], r.faceLandmarks[0]); if (calRun) calRun.push(lastF); step(calibrating ? null : classify(lastF), now); }
     else step(null, now);
     frames++;
   }
@@ -158,15 +182,17 @@ $('cal').onclick = async () => {
   msg('😌 Next: CLOSE your eyes until you feel a buzz'); await sleep(1500);
   const C = await sample('😌 CLOSE your eyes', 2000);
   if (navigator.vibrate) navigator.vibrate(120);
-  const mid = (a, b, def) => Math.abs(b - a) > 0.08 ? (a + b) / 2 : def;
+  const tgt = (a, b, def) => Math.abs(b - a) > 0.05 ? b : a + def;
   cal = {
-    base: { H: n.H, V: n.V, bl: n.bl, br: n.br },
-    left: mid(n.H, L.H, n.H + DEF.left), right: mid(n.H, R.H, n.H + DEF.right),
-    up: mid(n.V, U.V, n.V + DEF.up), down: mid(n.V, D.V, n.V + DEF.down),
-    blink: mid(n.bl, C.bl, DEF.blink), brow: Math.min(0.9, n.br + 0.3)
+    v: 2, base: { H: n.H, V: n.V, bl: n.bl, br: n.br },
+    left: tgt(n.H, L.H, DEF.left), right: tgt(n.H, R.H, DEF.right),
+    up: tgt(n.V, U.V, DEF.up), down: tgt(n.V, D.V, DEF.down),
+    blink: Math.abs(C.bl - n.bl) > 0.15 ? (n.bl + C.bl) / 2 : DEF.blink, brow: Math.min(0.9, n.br + 0.3)
   };
+  const bad = Math.sign(cal.left - n.H) === Math.sign(cal.right - n.H);
+  if (bad) msg('⚠️ Left and right looked the same — try Calibrate again, moving your eyes further.');
   save();
-  hasCal = true; calibrating = false; $('cal').disabled = false; msg('✅ Calibrated! Try it on the video.');
+  hasCal = true; calibrating = false; $('cal').disabled = false; if (!bad) msg('✅ Calibrated! Try it on the video.');
 };
 
 // ---- YouTube player ----
