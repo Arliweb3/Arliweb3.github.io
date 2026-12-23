@@ -4,9 +4,9 @@ const cam = $('cam'), cv = $('cv'), ctx = cv.getContext('2d'), rctx = $('ring').
 let lm = null, running = false, paused = false, locked = false, face = false, calibrating = false, hasCal = false;
 
 // ---- calibration / thresholds ----
-const DEF = { v: 2, base: { H: 0, V: 0, bl: 0.1, br: 0.1 }, left: 0.35, right: -0.35, up: -0.3, down: 0.3, blink: 0.5, brow: 0.45 };
+const DEF = { v: 3, base: { H: 0, V: 0, bl: 0.1, br: 0.1 }, left: 0.35, right: -0.35, up: -0.3, down: 0.3, blink: 0.5, brow: 0.45 };
 let cal = structuredClone(DEF);
-try { const r = JSON.parse(localStorage.getItem('eyetube') || '{}'); if (r.cal && r.cal.v === 2) { cal = r.cal; hasCal = true; } if (r.sens) $('sens').value = r.sens; if (r.dwell) $('dwell').value = r.dwell; } catch (e) {}
+try { const r = JSON.parse(localStorage.getItem('eyetube') || '{}'); if (r.cal && r.cal.v === 3) { cal = r.cal; hasCal = true; } if (r.sens) $('sens').value = r.sens; if (r.dwell) $('dwell').value = r.dwell; } catch (e) {}
 const save = () => localStorage.setItem('eyetube', JSON.stringify({ cal, sens: $('sens').value, dwell: $('dwell').value }));
 $('sens').oninput = save; $('dwell').oninput = save;
 const sens = () => +$('sens').value, dw = () => +$('dwell').value;
@@ -44,27 +44,21 @@ function classify(f) {
   const bth = th(cal.blink, b.bl), open = b.bl + (bth - b.bl) * 0.5;
   const L = f.bL > bth, R = f.bR > bth;
   if (L && R) return 'closed';
-  if (L && f.bR < open) return 'winkL';
-  if (R && f.bL < open) return 'winkR';
+  if ((L && f.bR < open) || (R && f.bL < open)) return 'wink';
   if (f.blinking) return null;
-  // how far toward each calibrated direction (1 = all the way)
+  // only up/down are used (left/right removed to avoid mixups)
   const toward = (val, base, target) => { const d = target - base; return Math.abs(d) < 1e-3 ? 0 : (val - base) / d; };
-  const sc = {
-    left: toward(f.H, b.H, cal.left), right: toward(f.H, b.H, cal.right),
-    up: toward(f.V, b.V, cal.up), down: toward(f.V, b.V, cal.down)
-  };
-  const ranked = Object.entries(sc).sort((x, y) => y[1] - x[1]);
-  const [best, val] = ranked[0], second = ranked[1][1];
-  const need = 0.6 / sens();
-  if (val > need && val - Math.max(0, second) > 0.3) return best;
-  if (f.br > th(cal.brow, b.br) && val < 0.4) return 'brow';
+  const up = toward(f.V, b.V, cal.up), down = toward(f.V, b.V, cal.down);
+  const need = 0.75 / sens();
+  if (up > need && down < 0.1) return 'up';
+  if (down > need && up < 0.1 && f.bL < bth * 0.8 && f.bR < bth * 0.8) return 'down';
   return null;
 }
 
 // ---- gesture state machine ----
-const HOLD = { left: 0.7, right: 0.7, up: 0.8, down: 0.8, winkL: 0.4, winkR: 0.4, brow: 0.6 };
-const CMD = { left: 'back', right: 'fwd', up: 'volup', down: 'voldown', winkL: 'prev', winkR: 'next', brow: 'mute' };
-const REPEAT = { left: 0.7, right: 0.7, up: 0.8, down: 0.8 };
+const HOLD = { up: 0.9, down: 0.9, wink: 0.5 };
+const CMD = { up: 'fwd', down: 'back', wink: 'next' };
+const REPEAT = { up: 0.9, down: 0.9 };
 let cur = null, t0 = 0, lastFire = 0, fired = false, cooldownUntil = 0, lockFired = false;
 
 function fire(cmd, label) {
@@ -175,8 +169,6 @@ async function sample(text, ms) {
 $('cal').onclick = async () => {
   if (calibrating) return; calibrating = true; $('cal').disabled = true;
   const n = await sample('👀 Look at the center of your screen', 3000);
-  const L = await sample('👈 Look LEFT (eyes only)', 2000);
-  const R = await sample('👉 Look RIGHT', 2000);
   const U = await sample('👆 Look UP', 2000);
   const D = await sample('👇 Look DOWN', 2000);
   msg('😌 Next: CLOSE your eyes until you feel a buzz'); await sleep(1500);
@@ -184,13 +176,13 @@ $('cal').onclick = async () => {
   if (navigator.vibrate) navigator.vibrate(120);
   const tgt = (a, b, def) => Math.abs(b - a) > 0.05 ? b : a + def;
   cal = {
-    v: 2, base: { H: n.H, V: n.V, bl: n.bl, br: n.br },
-    left: tgt(n.H, L.H, DEF.left), right: tgt(n.H, R.H, DEF.right),
+    v: 3, base: { H: n.H, V: n.V, bl: n.bl, br: n.br },
+    left: n.H + DEF.left, right: n.H + DEF.right,
     up: tgt(n.V, U.V, DEF.up), down: tgt(n.V, D.V, DEF.down),
     blink: Math.abs(C.bl - n.bl) > 0.15 ? (n.bl + C.bl) / 2 : DEF.blink, brow: Math.min(0.9, n.br + 0.3)
   };
-  const bad = Math.sign(cal.left - n.H) === Math.sign(cal.right - n.H);
-  if (bad) msg('⚠️ Left and right looked the same — try Calibrate again, moving your eyes further.');
+  const bad = Math.sign(cal.up - n.V) === Math.sign(cal.down - n.V);
+  if (bad) msg('⚠️ Up and down looked the same — tap Calibrate again and move your eyes further.');
   save();
   hasCal = true; calibrating = false; $('cal').disabled = false; if (!bad) msg('✅ Calibrated! Try it on the video.');
 };
