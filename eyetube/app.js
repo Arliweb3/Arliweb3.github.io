@@ -1,12 +1,12 @@
 import { FaceLandmarker, FilesetResolver } from './vision_bundle.mjs';
 const $ = id => document.getElementById(id);
 const cam = $('cam'), cv = $('cv'), ctx = cv.getContext('2d'), rctx = $('ring').getContext('2d');
-let lm = null, running = false, paused = false, locked = false, face = false;
+let lm = null, running = false, paused = false, locked = false, face = false, calibrating = false, hasCal = false;
 
 // ---- calibration / thresholds ----
 const DEF = { base: { H: 0, V: 0, bl: 0.1, br: 0.1 }, left: 0.3, right: -0.3, up: 0.25, down: -0.25, blink: 0.5, brow: 0.45 };
 let cal = structuredClone(DEF);
-try { const r = JSON.parse(localStorage.getItem('eyetube') || '{}'); if (r.cal) cal = r.cal; if (r.sens) $('sens').value = r.sens; if (r.dwell) $('dwell').value = r.dwell; } catch (e) {}
+try { const r = JSON.parse(localStorage.getItem('eyetube') || '{}'); if (r.cal) { cal = r.cal; hasCal = true; } if (r.sens) $('sens').value = r.sens; if (r.dwell) $('dwell').value = r.dwell; } catch (e) {}
 const save = () => localStorage.setItem('eyetube', JSON.stringify({ cal, sens: $('sens').value, dwell: $('dwell').value }));
 $('sens').oninput = save; $('dwell').oninput = save;
 const sens = () => +$('sens').value, dw = () => +$('dwell').value;
@@ -65,7 +65,7 @@ function step(g, now) {
   const held = (now - t0) / 1000;
   if (g === 'closed') {
     prog = Math.min(1, held / (2 * dw()));
-    if (!lockFired && held >= 2 * dw()) {
+    if (!lockFired && !paused && held >= 2 * dw()) {
       lockFired = true; locked = !locked; $('lock').style.display = locked ? 'inline' : 'none';
       fire(locked ? 'lock' : 'unlock', LABEL[locked ? 'lock' : 'unlock']); cooldownUntil = now + 1000;
     }
@@ -110,11 +110,11 @@ function loop() {
   const now = performance.now();
   if (cam.currentTime !== lastT && cam.readyState >= 2) {
     lastT = cam.currentTime;
-    const r = lm.detectForVideo(cam, now);
+    let r; try { r = lm.detectForVideo(cam, now); } catch (e) { r = {}; }
     const ok = r.faceLandmarks && r.faceLandmarks.length && r.faceBlendshapes && r.faceBlendshapes.length;
     if (ok !== face) { face = !!ok; $('face').textContent = face ? 'yes' : 'no'; if (!face) msg('No face — look at the camera.'); }
     drawFace(ok ? r.faceLandmarks[0] : null);
-    if (ok) { lastF = features(r.faceBlendshapes[0]); if (calRun) calRun.push(lastF); step(classify(lastF), now); }
+    if (ok) { lastF = features(r.faceBlendshapes[0]); if (calRun) calRun.push(lastF); step(calibrating ? null : classify(lastF), now); }
     else step(null, now);
     frames++;
   }
@@ -134,6 +134,7 @@ $('start').onclick = async () => {
     running = true; $('cal').disabled = false; $('pause').disabled = false;
     msg('Ready! Tip: Calibrate once for best accuracy.'); wake();
     loop();
+    if (!hasCal) setTimeout(() => $('cal').click(), 1500);
   } catch (e) { $('start').disabled = false; msg('Could not start: ' + (e.message || e)); }
 };
 $('pause').onclick = () => { paused = !paused; $('pause').textContent = paused ? '▶ Resume eye control' : '⏸ Pause eye control'; };
@@ -148,13 +149,15 @@ async function sample(text, ms) {
   return { H: pick('H'), V: pick('V'), bl: (avg('bL') + avg('bR')) / 2, br: avg('br') };
 }
 $('cal').onclick = async () => {
-  const was = paused; paused = true; $('cal').disabled = true;
+  if (calibrating) return; calibrating = true; $('cal').disabled = true;
   const n = await sample('👀 Look at the center of your screen', 3000);
   const L = await sample('👈 Look LEFT (eyes only)', 2000);
   const R = await sample('👉 Look RIGHT', 2000);
   const U = await sample('👆 Look UP', 2000);
   const D = await sample('👇 Look DOWN', 2000);
+  msg('😌 Next: CLOSE your eyes until you feel a buzz'); await sleep(1500);
   const C = await sample('😌 CLOSE your eyes', 2000);
+  if (navigator.vibrate) navigator.vibrate(120);
   const mid = (a, b, def) => Math.abs(b - a) > 0.08 ? (a + b) / 2 : def;
   cal = {
     base: { H: n.H, V: n.V, bl: n.bl, br: n.br },
@@ -163,7 +166,7 @@ $('cal').onclick = async () => {
     blink: mid(n.bl, C.bl, DEF.blink), brow: Math.min(0.9, n.br + 0.3)
   };
   save();
-  paused = was; $('cal').disabled = false; msg('✅ Calibrated! Try it on the video.');
+  hasCal = true; calibrating = false; $('cal').disabled = false; msg('✅ Calibrated! Try it on the video.');
 };
 
 // ---- YouTube player ----
