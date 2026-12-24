@@ -165,7 +165,7 @@
             <p class="hero__eyebrow">Double-up ladder · Soccer combos on Polymarket</p>
             <h1>Combo Ladder</h1>
             <p class="hero__sub">2 to 4 leg soccer combos at odds near 2.0.</p>
-            <p class="hero__meta" id="hero-meta">Live prices from Polymarket · Team stats: Flashscore exact results, ESPN and Polymarket as backup</p>
+            <p class="hero__meta" id="hero-meta" style="display:none">Live prices from Polymarket · Team stats: Flashscore exact results, ESPN and Polymarket as backup</p>
           </div>
           <aside class="callout" aria-label="Next step" style="display:none">
             <p class="callout__head">Next step</p>
@@ -186,8 +186,8 @@
 
         <section class="section" id="builder" data-nav="Slip">
           <div class="head">
-            <h2>Combo slip: up to 10 legs, total odds 1.90 to 2.20.</h2>
-            <p class="head__sub">One leg per match. Add legs from the market tabs below, or get a suggestion.</p>
+            <h2>Your combo</h2>
+            <p class="head__sub">Tap legs below or get a suggestion.</p>
           </div>
           <div class="x-stack">
             <div class="x-panel" id="filters">
@@ -216,7 +216,7 @@
 
             <div class="x-panel">
               <h3>Auto suggest</h3>
-              <p class="x-msg">The combo at odds 1.90 to 2.15 with the highest product of calibrated stats probabilities, one leg per match, each leg priced at least 0.60. Mixed types (the default) allows at most one leg each of Over 1.5, 1H Over 0.5, Double Chance, Match Winner and Spread.</p>
+              <p class="x-msg">Best combo at odds near 2.0.</p>
               <div class="x-row" role="group" aria-label="Leg types in suggestions" id="suggest-types"></div>
               <div class="x-row" role="group" aria-label="Max legs" id="suggest-max"></div>
               <div class="x-row">
@@ -225,21 +225,21 @@
               </div>
             </div>
             <div class="cards" id="suggest-out"></div>
-            <p class="fineprint">Polymarket officially accepts combos for moneyline, spread and total; 1H Over 0.5 may not be combinable in every match. Check before placing on Polymarket.</p>
+            <p class="fineprint" style="display:none">Polymarket officially accepts combos for moneyline, spread and total; 1H Over 0.5 may not be combinable in every match. Check before placing on Polymarket.</p>
           </div>
         </section>
 
         <section class="section" id="markets" data-nav="Markets">
           <div class="head">
-            <h2>Each market on its own, sorted by confidence.</h2>
-            <p class="head__sub">Confidence = the average of the adjusted stats probability (each team's last 10 games: Flashscore exact results, ESPN and Polymarket as backup) and the Polymarket price. Edge = adjusted stats probability minus price; positive means the price is cheaper than the stats suggest.</p>
+            <h2>Markets</h2>
+            <p class="head__sub">Sorted by confidence.</p>
           </div>
           <div class="x-panel" style="display:none">
             <h3>Data sources</h3>
             <div id="sources"><p class="x-msg">Checking Flashscore, Polymarket, ESPN and intel…</p></div>
             <p class="fineprint">Each failed fetch is retried twice (after 1 s and 3 s) before it shows as failed.</p>
           </div>
-          <div class="aside">
+          <div class="aside" style="display:none">
             <h3>How the stats probability is adjusted</h3>
             <p class="fineprint">API-Football's home/draw/away percent is blended in at 25% for match winner and double chance. Each player out ("Missing Fixture") costs his team −1.5 pts on its win markets, at most −8; overs lose −0.75 pts per absence across both teams, at most −8. The motivation gap (title race, Europe race within 4 pts of 4th to 6th, relegation fight within 4 pts of the bottom 3, mid-table, cup knockout) moves win markets up to ±3 pts, and under 3 days' rest since the last league game costs −2 pts. Matches are matched to intel by kickoff (±3 hours, or ±6 hours when both team names match) and team names; women's and youth sides never match senior teams.</p>
           </div>
@@ -247,7 +247,7 @@
           <div id="market-list" role="tabpanel" aria-live="polite"></div>
         </section>
 
-        <section class="section" id="backtest" data-nav="Backtest">
+        <section class="section" id="backtest" style="display:none">
           <div class="head">
             <p class="head__eyebrow">Backtest · last 28 days</p>
             <h2>Is the stats confidence honest?</h2>
@@ -276,7 +276,7 @@
         </section>
       </main>
       <footer class="foot">
-        <p>Arli's personal tool. Prices from Polymarket. Team stats: Flashscore exact results, ESPN and Polymarket as backup; no outcome is guaranteed.</p>
+        <p>Prices from Polymarket. No outcome is guaranteed.</p>
         <nav aria-label="Back to sections" data-auto></nav>
         <a class="badge" href="https://hark.com/" target="_blank" rel="noopener"
           ><span class="hark-mark"></span><span>built by hark</span></a
@@ -289,11 +289,11 @@
       <a href="#builder">Slip</a>
     </div>
     <script type="application/json" id="intel-file" src="intel.json"></script>
-    <script src="hark.js?v=22"></script>
-    <script src="ladder.js?v=22"></script>
-    <script src="markets.js?v=22"></script>
-    <script src="pmstats.js?v=22"></script>
-    <script src="fsstats.js?v=22"></script>
-    <script src="backtest.js?v=22"></script>
+    <script src="hark.js?v=23"></script>
+    <script src="ladder.js?v=23"></script>
+    <script src="markets.js?v=23"></script>
+    <script src="pmstats.js?v=23"></script>
+    <script src="fsstats.js?v=23"></script>
+    <script src="backtest.js?v=23"></script>
   </body>
 </html>
