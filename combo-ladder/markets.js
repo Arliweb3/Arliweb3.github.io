@@ -568,17 +568,30 @@
   }
   CL.shortLegs = shortLegs;
   /* A tab's top list: games that pass, ranked by their best leg's confidence, cut to TOP_N. */
+  /* v35: legs of the last suggested combo also show in their market's tab, marked "Combo pick", pinned on top. */
+  function isComboKey(key) { return !!(CL.lastSuggest && CL.lastSuggest.legs.some(function (l) { return l.key === key; })); }
   function topRows(vis, tab) {
-    var rows = [];
+    var rows = [], pinned = [];
+    var combo = CL.lastSuggest ? CL.lastSuggest.legs : [];
     vis.forEach(function (m) {
       var legs = [];
       tab.types.forEach(function (t) { legs = legs.concat(shortLegs(m, t)); });
-      if (!legs.length) return;
+      var extra = [];
+      combo.forEach(function (c) {
+        if (c.slug !== m.slug || tab.types.indexOf(c.type) < 0) return;
+        if (legs.some(function (l) { return l.key === c.key; })) return;
+        var f = legsOf(m, c.type).find(function (l) { return l.key === c.key; });
+        extra.push(f || c);
+      });
+      if (!legs.length && !extra.length) return;
       legs.sort(function (a, b) { return b.conf - a.conf; });
-      rows.push({ m: m, legs: legs, score: legs[0].conf });
+      var hasCombo = extra.length > 0 || legs.some(function (l) { return isComboKey(l.key); });
+      legs = extra.concat(legs);
+      var row = { m: m, legs: legs, score: Math.max.apply(null, legs.map(function (l) { return l.conf || 0; })), combo: hasCombo };
+      (hasCombo ? pinned : rows).push(row);
     });
     rows.sort(function (a, b) { return b.score - a.score; });
-    return { rows: rows.slice(0, TOP_N), passed: rows.length };
+    return { rows: pinned.concat(rows.slice(0, TOP_N)), passed: rows.length + pinned.length };
   }
   function refreshSlipPrices() {
     if (!CL.slip.length) return;
@@ -805,7 +818,8 @@
         el("span", null, "Stats ", el("b", { class: "x-ltr", text: pct(l.statP) })),
         el("span", null, "Confidence ", el("b", { class: "x-ltr", text: pct(l.conf) })),
         el("span", null, "Edge ", el("b", { class: "x-ltr " + (l.edge == null ? "" : l.edge >= 0 ? "x-pos" : "x-neg"), text: signed(l.edge) })),
-        l.calib ? el("span", { class: "chip", text: "calibrated" }) : null),
+        l.calib ? el("span", { class: "chip", text: "calibrated" }) : null,
+        isComboKey(l.key) ? el("span", { class: "chip x-combo-chip", text: "Combo pick · " + pct(l.conf31 != null ? l.conf31 : l.conf) }) : null),
       el("span", { class: "x-why", text: whyText(l) }));
     b.addEventListener("click", function () {
       var dup = CL.slip.find(function (s) { return s.slug === l.slug && s.key !== l.key; });
@@ -1040,6 +1054,7 @@
     if (note.length) box.append(el("p", { class: "x-msg", text: note.join(" ") }));
     if (!rows.length) { box.append(el("p", { class: "x-msg", text: !vis.length ? "No matches in this window and these leagues." : !priced ? "No prices found for this market in the selected window." : "No game passes the shortlist for this market right now." })); return; }
     var ol = el("ol", { class: "x-matches" });
+    var nPin = rows.filter(function (r) { return r.combo; }).length;
     rows.forEach(function (r, i) {
       var m = r.m;
       ol.append(el("li", { class: "x-match" },
@@ -1047,7 +1062,7 @@
           el("div", { class: "x-match__head" },
             m.icon ? el("img", { class: "x-league", src: m.icon, alt: "", loading: "lazy", decoding: "async", width: "28", height: "28", onerror: function (e) { e.target.remove(); } }) : null,
             el("p", { class: "x-match__title" }, CL.matchNode(m.title, m.teams), el("small", null, el("bdi", null, m.league.name), " · " + fmtT(m.time) + " · volume ", el("span", { class: "x-ltr", text: CL.money(Math.round(m.volume)) })))),
-          el("span", { class: "x-rank", text: "#" + (i + 1) + " · confidence " + pct(r.score) })),
+          el("span", { class: "x-rank", text: (r.combo ? "In suggested combo" : "#" + (i + 1 - nPin)) + " · confidence " + pct(r.score) })),
         el("div", { class: "x-legs" }, r.legs.map(legButton)),
         statLine(m, S.tab),
         intelBlock(m),
@@ -1140,6 +1155,7 @@
       msg.append.apply(msg, chanceNodes(p.calP));
       if (pending) msg.append(" · " + pending + (pending === 1 ? " match is" : " matches are") + " still loading; try again shortly.");
       drawPicks([p]);
+      renderList();
     });
   }
   /* Shown combo chance: the product of the legs' confidences (stats/price blend), unscaled. */
