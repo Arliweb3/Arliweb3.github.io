@@ -1108,6 +1108,7 @@
     S.poolAll = false;
     renderMaxLegs();
   };
+  var SKIP_BELOW = 0.6;
   function suggest() {
     var msg = document.getElementById("suggest-msg"), out = document.getElementById("suggest-out");
     out.textContent = "";
@@ -1149,12 +1150,15 @@
       var best = job.best(n);
       if (!best) { msg.textContent = "No combo at odds 1.90 to 2.15 with " + nLabel + " from " + poolTxt + " (" + groups.length + (groups.length === 1 ? " game" : " games") + " qualify). Allow more legs" + (mixed ? ", switch to Any types," : "") + " or widen the time window, leagues or leg types."; return; }
       var p = { legs: best.legs.map(function (x) { return x.l; }), prod: Math.exp(-best.cost), calP: Math.exp(best.val) };
+      /* v36: below 60% estimated chance the combo is still shown, under a "Risky, better skip today" warning. */
+      var risky = p.calP < SKIP_BELOW;
       CL.lastSuggest = p;
       var pending = vis.filter(function (m) { return m.statsState === "loading" || m.moreState === "loading"; }).length;
       msg.textContent = "Best combo with " + nLabel + ", " + poolTxt + ": ";
       msg.append.apply(msg, chanceNodes(p.calP));
       if (pending) msg.append(" · " + pending + (pending === 1 ? " match is" : " matches are") + " still loading; try again shortly.");
       drawPicks([p]);
+      if (risky) out.prepend(el("p", { class: "x-msg x-msg--err x-risky", text: "⚠ Risky today: estimated chance " + pct(p.calP) + ", under 60%. Better to skip today." }));
       renderList();
     });
   }
