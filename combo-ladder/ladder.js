@@ -899,7 +899,6 @@
     box.append(el("div", { class: "breakdown" }, el("dl", null,
       row("Combined probability (product of prices)", pct(s.prod), s.prod.toFixed(3)),
       el("div", { class: "row" }, el("dt", null, "Total odds", s.good ? el("span", { class: "dot", text: " Within 1.90 to 2.20" }) : el("small", null, "Target: 1.90 to 2.20")), el("dd", null, bdi(s.odds.toFixed(2)))),
-      row("Current step stake", money(L.stake), "Step " + L.step),
       el("div", { class: "row row--total" }, el("dt", null, "Potential payout"), el("dd", null, bdi(money(L.stake * s.odds)))))));
 
     var notes = [];
