@@ -167,7 +167,7 @@
             <p class="hero__sub">2 to 4 leg combos at odds near 2.0, from <bdi>$5</bdi> to <bdi>$5,120</bdi> in 10 steps.</p>
             <p class="hero__meta" id="hero-meta">Live prices from Polymarket · Team stats: Flashscore exact results, ESPN and Polymarket as backup</p>
           </div>
-          <aside class="callout" aria-label="Next step">
+          <aside class="callout" aria-label="Next step" style="display:none">
             <p class="callout__head">Next step</p>
             <p class="callout__lead" id="next-lead"><strong>Step 1 of 10</strong> Stake <bdi>$5</bdi>, target <bdi>$10</bdi></p>
             <p class="fineprint" id="next-note">Loading the ladder…</p>
@@ -175,7 +175,7 @@
           </aside>
         </section>
 
-        <section class="section" id="ladder" data-nav="Ladder">
+        <section class="section" id="ladder" style="display:none">
           <div class="head">
             <h2>Ten steps; every win doubles the stake.</h2>
             <p class="head__sub">Each step's stake = the previous step's payout. One loss ends the run.</p>
@@ -234,7 +234,7 @@
             <h2>Each market on its own, sorted by confidence.</h2>
             <p class="head__sub">Confidence = the average of the adjusted stats probability (each team's last 10 games: Flashscore exact results, ESPN and Polymarket as backup) and the Polymarket price. Edge = adjusted stats probability minus price; positive means the price is cheaper than the stats suggest.</p>
           </div>
-          <div class="x-panel" style="margin-bottom: 20px">
+          <div class="x-panel" style="display:none">
             <h3>Data sources</h3>
             <div id="sources"><p class="x-msg">Checking Flashscore, Polymarket, ESPN and intel…</p></div>
             <p class="fineprint">Each failed fetch is retried twice (after 1 s and 3 s) before it shows as failed.</p>
@@ -289,11 +289,11 @@
       <a href="#builder">Slip</a>
     </div>
     <script type="application/json" id="intel-file" src="intel.json"></script>
-    <script src="hark.js?v=20"></script>
-    <script src="ladder.js?v=20"></script>
-    <script src="markets.js?v=20"></script>
-    <script src="pmstats.js?v=20"></script>
-    <script src="fsstats.js?v=20"></script>
-    <script src="backtest.js?v=20"></script>
+    <script src="hark.js?v=21"></script>
+    <script src="ladder.js?v=21"></script>
+    <script src="markets.js?v=21"></script>
+    <script src="pmstats.js?v=21"></script>
+    <script src="fsstats.js?v=21"></script>
+    <script src="backtest.js?v=21"></script>
   </body>
 </html>
