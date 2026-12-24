@@ -10,8 +10,8 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap"
     />
-    <link rel="stylesheet" href="hark.css?v=29" />
-    <link rel="stylesheet" href="hark-hero.css?v=29" />
+    <link rel="stylesheet" href="hark.css?v=30" />
+    <link rel="stylesheet" href="hark-hero.css?v=30" />
     <style>
       .x-ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; }
       .x-stack { display: grid; gap: 14px; }
@@ -219,7 +219,7 @@
       .seg a:hover { color: var(--x-text) !important; }
       .seg a[aria-current="true"] { background: var(--x-grad) !important; color: #fff !important; }
       .theme-btn { display: none !important; }
-      .hero { background-image: linear-gradient(90deg, rgb(6 10 20 / 0.92) 0%, rgb(6 10 20 / 0.55) 55%, rgb(6 10 20 / 0.25) 100%), linear-gradient(180deg, rgb(6 10 20 / 0) 60%, rgb(6 10 20 / 0.9) 100%), url("hero.jpg?v=29") !important; background-size: cover !important; background-position: center !important; border: 1px solid var(--x-line); border-radius: 28px; box-shadow: 0 30px 80px -30px rgb(139 92 246 / 0.45); }
+      .hero { background-image: linear-gradient(90deg, rgb(6 10 20 / 0.92) 0%, rgb(6 10 20 / 0.55) 55%, rgb(6 10 20 / 0.25) 100%), linear-gradient(180deg, rgb(6 10 20 / 0) 60%, rgb(6 10 20 / 0.9) 100%), url("hero.jpg?v=30") !important; background-size: cover !important; background-position: center !important; border: 1px solid var(--x-line); border-radius: 28px; box-shadow: 0 30px 80px -30px rgb(139 92 246 / 0.45); }
     </style>
   </head>
   <body>
@@ -307,7 +307,7 @@
           </div>
           <div class="aside" style="display:none">
             <h3>How the stats probability is adjusted</h3>
-            <p class="fineprint">All inputs are from Flashscore; where Flashscore lists no missing players for a match, FotMob's injured/suspended list for that match is used instead (its "Doubtful" and "Day to day" players are shown but not counted). Each player on the missing-players list (injured or suspended; "Inactive" not counted) costs his team −1.5 pts on its win markets, at most −8; overs lose −0.75 pts per absence across both teams, at most −8. The motivation gap from the Flashscore table and its zones (title or promotion race, European places, relegation fight, mid-table, cup knockout) moves win markets up to ±3 pts, and under 3 days' rest since the last game in the Flashscore results costs −2 pts. Games Flashscore doesn't cover get no stats and are left out of the tabs and suggestions.</p>
+            <p class="fineprint">All inputs are from Flashscore; where Flashscore lists no missing players for a match, FotMob's injured/suspended list for that match is used instead (its "Doubtful" and "Day to day" players are shown but not counted). Each player on the missing-players list (injured or suspended; "Inactive" not counted) costs his team −1.5 pts on its win markets, at most −8; overs lose −0.75 pts per absence across both teams, at most −8. The motivation gap from the Flashscore table and its zones (title or promotion race, European places, relegation fight, mid-table, cup knockout) moves win markets up to ±3 pts, and under 3 days' rest since the last game in the Flashscore results costs −2 pts. Confirmed lineups (Flashscore, checked live from about 90 min before kickoff): once both XIs are out, each regular starter (started at least 60% of the team's last 5 league games) who is not in the XI and not already on the missing-players list costs his team −1 pt on its win markets, at most −6, and overs lose −0.5 pts per such absence across both teams, at most −5. These lineup sizes are untested (there is no lineup history to test them on). Before the lineups are out, or if the lineups service can't be reached, nothing changes. Games Flashscore doesn't cover get no stats and are left out of the tabs and suggestions.</p>
           </div>
           <div class="x-tabs" role="tablist" aria-label="Market type" id="tabs"></div>
           <div id="market-list" role="tabpanel" aria-live="polite"></div>
@@ -354,11 +354,11 @@
       <span id="slipbar-text"></span>
       <a href="#builder">Slip</a>
     </div>
-    <script src="hark.js?v=29"></script>
-    <script src="ladder.js?v=29"></script>
-    <script src="clmodel.js?v=29"></script>
-    <script src="markets.js?v=29"></script>
-    <script src="fsstats.js?v=29"></script>
-    <script src="backtest.js?v=29"></script>
+    <script src="hark.js?v=30"></script>
+    <script src="ladder.js?v=30"></script>
+    <script src="clmodel.js?v=30"></script>
+    <script src="markets.js?v=30"></script>
+    <script src="fsstats.js?v=30"></script>
+    <script src="backtest.js?v=30"></script>
   </body>
 </html>

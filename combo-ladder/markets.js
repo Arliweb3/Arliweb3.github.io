@@ -324,6 +324,75 @@
   function missingOf(m) { return CL.fs && CL.fs.missingFor ? CL.fs.missingFor(m) : null; }
   function counted(x) { return !x.inactive && !x.doubt; }
 
+  /* ---------- Confirmed lineups (live, Cloudflare worker combo-lineups → Flashscore match page) ---------- */
+  /* Flashscore publishes the official XIs about an hour before kickoff; the daily data refresh is too early for that, so the
+     page asks the worker live. Games kicking off within 90 min are (re)checked on load and every 5 min while unconfirmed;
+     other games only when their card is shown and kickoff is within 3 h. A failed or slow worker just means no lineups. */
+  var LU_URL = "https://combo-lineups.hamdam.workers.dev/lineups";
+  var LU = {}, LU_SOON = 90 * 60e3, LU_NEAR = 3 * 3600e3, LU_AGAIN = 5 * 60e3, LU_ERR_AGAIN = 10 * 60e3;
+  var LU_WIN = 1, LU_WIN_MAX = 6, LU_OVER = 0.5, LU_OVER_MAX = 5;
+  function luKey(m) { return m.slug; }
+  function luNorm(s) { return norm(s || "").replace(/ /g, ""); }
+  function luWanted(m) {
+    if (!CL.fs || !CL.fs.is || !CL.fs.is(m) || !m._fs || !m._fs.home || !m._fs.away) return 0;
+    var dt = m.time - Date.now();
+    if (dt < -150 * 60e3) return 0;          // long finished: nothing to adjust
+    return dt <= LU_SOON ? 2 : dt <= LU_NEAR ? 1 : 0;
+  }
+  function luFetch(m, cb) {
+    var k = luKey(m), e = LU[k], now = Date.now();
+    if (e && (e.state === "loading" || (e.state === "ok" && e.data && e.data.confirmed) || now - e.t < (e.state === "err" ? LU_ERR_AGAIN : LU_AGAIN))) return;
+    var r = m._fs, ev = CL.fs.fsEventFor ? CL.fs.fsEventFor(m) : null;
+    var q = "code=" + encodeURIComponent(m.league.code) + "&home=" + encodeURIComponent(r.home) + "&away=" + encodeURIComponent(r.away) + "&ts=" + Math.round(m.time.getTime() / 1000);
+    if (ev && ev.id) q += "&id=" + encodeURIComponent(ev.id);
+    var prev = e && e.data;
+    LU[k] = { state: "loading", t: now, data: prev || null };
+    var ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var to = setTimeout(function () { if (ctl) ctl.abort(); }, 15000);
+    fetch(LU_URL + "?" + q, { signal: ctl ? ctl.signal : undefined }).then(function (res) {
+      return res.json().catch(function () { return { ok: false, error: "HTTP " + res.status }; });
+    }).then(function (j) {
+      if (!j || !j.ok) throw new Error(j && j.error ? j.error : "no answer");
+      LU[k] = { state: "ok", t: Date.now(), data: j };
+      /* Re-render (which closes open panels) only when something the page shows changed. */
+      if (j.confirmed && !(prev && prev.confirmed)) soon();
+      else if (cb) cb();
+      else if (!prev) soon();
+    }).catch(function (err) {
+      LU[k] = { state: "err", t: Date.now(), data: prev || null, err: err && err.name === "AbortError" ? "timed out" : String(err && err.message || err) };
+      if (cb) cb(); else if (!prev) soon();
+    }).finally(function () { clearTimeout(to); });
+  }
+  /* Automatic checks only for games kicking off within 90 min; the 90 min–3 h ones when their Full stats are opened. */
+  function luMaybe(m) { if (luWanted(m) === 2) luFetch(m); }
+  setInterval(function () { try { visible().forEach(luMaybe); } catch (e) {} }, LU_AGAIN + 5000);
+  /* The worker's answer turned to this card's home/away: { state, err, at, confirmed, stage, url, home:{formation, xi, benched, usual}, away }. */
+  function lineupOf(m) {
+    var e = LU[luKey(m)];
+    if (!e) return null;
+    var out = { state: e.state, err: e.err || "", at: e.data ? K_parseDate(e.data.fetchedAt) : null };
+    var d = e.data;
+    if (!d || !d.home || !d.away) return out;
+    var r = m._fs || {}, flip = luNorm(d.home.team) === luNorm(r.away) || luNorm(d.away.team) === luNorm(r.home);
+    if (luNorm(d.home.team) === luNorm(r.home) || luNorm(d.away.team) === luNorm(r.away)) flip = false;
+    out.confirmed = !!d.confirmed; out.stage = d.stage; out.url = d.url;
+    out.home = flip ? d.away : d.home; out.away = flip ? d.home : d.away;
+    return out;
+  }
+  function K_parseDate(s) { var d = s ? new Date(s) : null; return d && !isNaN(d) ? d : null; }
+  /* Is this player already on the game's missing-players list (Flashscore id flag from the worker, or the same surname in the page's list)? */
+  function luOnList(p, list) {
+    if (p.missingList) return true;
+    var sur = norm(String(p.name || "").replace(/\s+[A-Z]\.(\s*[A-Z]\.)*$/, "")).split(" ").filter(function (w) { return w.length > 2; });
+    if (!sur.length) return false;
+    return (list || []).some(function (x) { var n = " " + norm(x.player) + " "; return sur.every(function (w) { return n.indexOf(" " + w + " ") >= 0; }); });
+  }
+  /* Regular starters (started 60%+ of the team's last league games on Flashscore) who are not in the confirmed XI and not
+     already on the missing-players list. [] until the XI is confirmed. */
+  function luAbsent(m, side, L, M) {
+    if (!L || !L.confirmed || !L[side] || !Array.isArray(L[side].benched)) return [];
+    return L[side].benched.filter(function (p) { return !luOnList(p, M ? M[side] : null); });
+  }
   /* ---------- Motivation (Flashscore table and its zones) and rest (Flashscore results) ---------- */
   var CUP_RE = /\bcup\b|coupe|copa|pokal|coppa|champions league|super ?cup|supercoppa|trophy/i;
   var TOP_RE = /promot|champions|qualif|title|play-off/i, DROP_RE = /relegat/i;
@@ -384,7 +453,7 @@
   /* Small, bounded nudges to the stats probability; each one is listed in l.why. */
   function adjustLeg(m, l) {
     if (CL.bt && CL.bt.shrink) CL.bt.shrink(l);
-    var M = missingOf(m), why = [], p = l.statP != null ? l.statP : l.price;
+    var M = missingOf(m), L = lineupOf(m), why = [], p = l.statP != null ? l.statP : l.price;
     var pts = 0;
     var outs = function (s) { return M ? M[s].filter(counted).length : 0; };
     if (l.side === "home" || l.side === "away") {
@@ -398,9 +467,13 @@
       }
       var r = restOf(m, l.side);
       if (r != null && r < 3) { pts -= 2; why.push("fatigue " + fmtPts(-2)); }
+      var la = luAbsent(m, l.side, L, M).length;
+      if (la) { var d3 = -Math.min(LU_WIN_MAX, LU_WIN * la); pts += d3; why.push("confirmed XI: " + la + " regular starter" + (la === 1 ? "" : "s") + " out " + fmtPts(d3) + " (untested size)"); }
     } else if (l.side === "goals") {
       var k2 = outs("home") + outs("away");
       if (k2) { var d2 = -Math.min(8, 0.75 * k2); pts += d2; why.push(k2 + " missing across both teams " + fmtPts(d2)); }
+      var lb = luAbsent(m, "home", L, M).length + luAbsent(m, "away", L, M).length;
+      if (lb) { var d4 = -Math.min(LU_OVER_MAX, LU_OVER * lb); pts += d4; why.push("confirmed XIs: " + lb + " regular starter" + (lb === 1 ? "" : "s") + " out across both teams " + fmtPts(d4) + " (untested size)"); }
     }
     p = Math.max(0.02, Math.min(0.98, p + pts / 100));
     l.adjP = p;
@@ -749,6 +822,56 @@
       el("p", { class: "x-msg", text: missStampText(M) }),
       el("div", { class: "x-grid" }, injList(m.home, M.home, m.teams.home), injList(m.away, M.away, m.teams.away)));
   }
+  /* Lineups line under each match card and in Full stats. */
+  function luBenchText(list, M, side, n) {
+    return list.map(function (p) {
+      return p.name + " (" + p.starts + "/" + p.of + (luOnList(p, M ? M[side] : null) ? ", on missing list, not counted again" : "") + ")";
+    }).join(", ");
+  }
+  function lineupBlock(m) {
+    if (!CL.fs || !CL.fs.is || !CL.fs.is(m)) return null;
+    var L = lineupOf(m), M = missingOf(m), box = el("div", { class: "x-stack x-gap-s" });
+    var lbl = el("span", { class: "x-label", text: "Lineups" });
+    var dt = m.time - Date.now();
+    if (!L || ((L.state === "loading" || L.state === "err") && !L.home)) {
+      if (L && L.state === "err") box.append(el("p", { class: "x-statline" }, lbl, " ", el("span", { class: "chip", text: "Unavailable" }), " Couldn't load lineups (" + L.err + "). Predictions use no lineup adjustment; retried in 10 min."));
+      else if (L || luWanted(m) === 2) box.append(el("p", { class: "x-statline" }, lbl, " Checking Flashscore for the starting XIs…"));
+      else box.append(el("p", { class: "x-statline" }, lbl, " ", el("span", { class: "chip", text: "Not out yet" }), dt > 0 ? " Lineups not out yet · Flashscore publishes them about 1 h before kickoff; checked from 90 min before." : " No lineup check for this game."));
+      return box;
+    }
+    var at = L.at ? " · checked " + sFmt.format(L.at) + " Tehran" : "";
+    if (!L.confirmed) {
+      box.append(el("p", { class: "x-statline" }, lbl, " ", el("span", { class: "chip", text: "Not out yet" }), " Lineups not out yet" + at + (dt > 0 && dt <= LU_SOON ? " · rechecked every 5 min while the page is open" : "") + " · no lineup adjustment."));
+    } else {
+      var ah = luAbsent(m, "home", L, M), aa = luAbsent(m, "away", L, M);
+      box.append(el("p", { class: "x-statline" }, lbl, " ", el("span", { class: "pill", text: "Lineups confirmed" }), " ",
+        CL.team(m.home, m.teams.home), " " + (L.home.formation || "") + " · ", CL.team(m.away, m.teams.away), " " + (L.away.formation || "") + at));
+      ["home", "away"].forEach(function (side) {
+        var b = L[side].benched || [], u = L[side].usual;
+        box.append(el("p", { class: "x-statline" }, CL.team(m[side], m.teams[side]), ": ",
+          !u ? "regular starters unknown (" + (L[side].usualError || "no recent lineups") + ")" :
+          b.length ? el("span", null, "regular starters not in the XI: ", el("b", { text: luBenchText(b, M, side) })) : "all regular starters in the XI"));
+      });
+      var wh = Math.min(LU_WIN_MAX, LU_WIN * ah.length), wa = Math.min(LU_WIN_MAX, LU_WIN * aa.length), ov = Math.min(LU_OVER_MAX, LU_OVER * (ah.length + aa.length));
+      box.append(el("p", { class: "x-msg", text: wh || wa || ov ? "Lineup adjustment (untested size): " + m.home + " win markets −" + wh + " pts · " + m.away + " win markets −" + wa + " pts · overs −" + ov + " pts." : "No lineup adjustment: every regular starter plays or is already on the missing list." }));
+      var d = el("details", { class: "x-details" }, el("summary", null, "Starting XIs"));
+      var inner = el("div", null);
+      d.append(inner);
+      d.addEventListener("toggle", function () {
+        if (!d.open || inner.firstChild) return;
+        function xi(side) {
+          var ul = el("ul", { class: "x-inj" });
+          (L[side].xi || []).forEach(function (p) { ul.append(el("li", null, el("small", { text: p.num ? "#" + p.num : "" }), el("bdi", null, p.name), p.gk ? el("span", { class: "pill", text: "GK" }) : null, p.c ? el("small", { text: "(C)" }) : null)); });
+          return el("div", { class: "x-stack x-gap-s" }, el("p", { class: "x-label" }, CL.team(m[side], m.teams[side]), " · " + (L[side].formation || "")), ul);
+        }
+        inner.append(el("div", { class: "x-grid" }, xi("home"), xi("away")));
+      });
+      box.append(d);
+    }
+    var u1 = L.home && L.home.usual, u2 = L.away && L.away.usual;
+    box.append(el("p", { class: "fineprint", text: "Source: Flashscore lineups (live via the combo-lineups worker). Regular starter = started at least " + ((u1 || u2 || {}).need || 3) + " of the team's last " + ((u1 || u2 || {}).games || 5) + " league games on Flashscore." }));
+    return box;
+  }
   function intelBlock(m) {
     var M = missingOf(m);
     var box = el("div", { class: "x-stack x-gap-s" });
@@ -769,6 +892,8 @@
     }
     var mot = motLine(m);
     if (mot) box.append(mot);
+    var lu = lineupBlock(m);
+    if (lu) box.append(lu);
     return box;
   }
 
@@ -812,6 +937,9 @@
     box.append(el("p", { class: "x-label", text: "Motivation and rest" }), mot || el("p", { class: "x-statline", text: "No standings for this match." }));
     var M = missingOf(m);
     box.append(el("p", { class: "x-label", text: "Missing players" }), M ? missingFull(m, M) : el("p", { class: "x-statline" }, el("span", { class: "chip", text: "No list" }), " No missing-players list for this match (Flashscore or FotMob)"));
+    if (luWanted(m)) luFetch(m, function () { if (box.isConnected) drawDetail(m, box); });
+    var luB = lineupBlock(m);
+    if (luB) box.append(luB);
     box.append(el("p", { class: "fineprint", text: "Source: Flashscore (exact scores, table, missing players); FotMob only for missing players where Flashscore lists nobody. Each team's last 10 finished games in this competition; the Home or away column = the home side's home games and the away side's away games. 1H figures count only games with a known half-time score." }));
   }
 
@@ -828,6 +956,7 @@
     var vis = visible();
     var waiting = 0, priced = 0;
     vis.forEach(function (m) {
+      luMaybe(m);
       if (tab.types.some(function (t) { return t !== "ml" && t !== "dc"; }) && m.moreState !== "ok") { if (m.moreState === "loading" || m.moreState === "idle") waiting++; }
       var all = 0;
       tab.types.forEach(function (t) { all += legsOf(m, t).length; });

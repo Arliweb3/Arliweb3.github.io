@@ -460,6 +460,14 @@
     m._mpKey = ck; m._mp = out;
     return out;
   };
+  /* The Flashscore event id for this game from missing.json (same match rule as missingFor), for the live lineups worker. */
+  FS.fsEventFor = function (m) {
+    if (MP.state !== "ok" || !FS.is(m)) return null;
+    var r = m._fs;
+    if (!r || !r.home || !r.away) return null;
+    var hit = findIn(MP.byLeague[m.league.code], r, m.time.getTime() / 1000);
+    return hit ? { id: hit.g.id, flip: hit.flip } : null;
+  };
   FS.loadMissing = function () {
     if (MP.state === "loading" || MP.state === "ok") return MP._p;
     MP.state = "loading"; MP.err = "";
