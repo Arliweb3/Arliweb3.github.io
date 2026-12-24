@@ -38,7 +38,7 @@
   var S = {
     matches: [], loading: false, error: "", stamp: null, win: 48,
     leagues: new Set(LEAGUES.map(function (l) { return l.code; })),
-    tab: "goals", suggestTypes: new Set(["fh05", "o15", "dc", "ml", "spread"]), maxLegs: 3, maxLegsSet: false, mixed: true, mixedSet: false,
+    tab: "goals", suggestTypes: new Set(["fh05", "o15", "dc", "ml", "spread"]), maxLegs: 2, maxLegsSet: false, mixed: true, mixedSet: false,
     shown: 15,
   };
   CL.state = S;
@@ -406,39 +406,52 @@
     l.adjP = p;
     l.why = why;
     l.hasMissing = !!M;
-    l.conf = l.statP == null && !why.length ? l.price : 0.5 * p + 0.5 * l.price;
+    /* Confidence = the tab's tested blend of the adjusted stats probability with the live price (MODEL.md). */
+    var wm = l.statP == null ? 0 : BLEND_W[l.type] != null ? BLEND_W[l.type] : 0.5;
+    l.conf = wm * p + (1 - wm) * l.price;
     l.edge = l.statP == null ? null : p - l.price;
   }
   function whyText(l) {
     var base = l.statP != null ? "stats " + pct(l.statP) : "price " + pct(l.price);
+    var bw = l.statP != null && BLEND_W[l.type] != null ? " · confidence " + pct(l.conf) + " = " + Math.round(BLEND_W[l.type] * 100) + "% stats + " + Math.round((1 - BLEND_W[l.type]) * 100) + "% price" : "";
     if (l.calib) base += " (calibrated ×" + l.calib.f.toFixed(2) + " from " + pct(l.calib.raw) + ", backtest)";
-    if (!l.why || !l.why.length) return "Why: " + base + ", no adjustments" + (l.hasMissing ? "" : " · no missing-players list");
-    return "Why: " + base + " → " + pct(l.adjP) + " · " + l.why.join(" · ");
+    if (!l.why || !l.why.length) return "Why: " + base + ", no adjustments" + (l.hasMissing ? "" : " · no missing-players list") + bw;
+    return "Why: " + base + " → " + pct(l.adjP) + " · " + l.why.join(" · ") + bw;
   }
   CL.legsOf = legsOf;
 
   /* ---------- Shortlist: only legs that pass every rule ---------- */
-  var RULE_BASE = "both teams 6+ real games (Flashscore results), edge ≥ −5 pts.";
+  /* v29, tuned per tab on a walk-forward test (MODEL.md): model weight in the confidence blend with the live price,
+     the confidence a tab needs, and whether stats and price must each clear it too ("agree"). */
+  var BLEND_W = { fh05: 0.5, o15: 0.2, dc: 0.1, ml: 0.1, spread: 0.2 };
+  var TAB_T = { fh05: 0.75, o15: 0.85, dc: 0.85, ml: 0.65, spread: 0.9 };
+  var AGREE = { fh05: true, spread: true };
+  var RULE_BASE = "both teams 6+ real games (Flashscore results).";
   var TOP_N = 10, RULE_TOP = " Only the " + TOP_N + " best games by confidence are kept.";
+  function ruleFor(t) {
+    return "Rule: confidence (" + Math.round(BLEND_W[t] * 100) + "% stats + " + Math.round((1 - BLEND_W[t]) * 100) + "% price) ≥ " + Math.round(TAB_T[t] * 100) + "%" + (AGREE[t] ? ", and stats and price each ≥ " + Math.round(TAB_T[t] * 100) + "%" : "") + ", ";
+  }
   var RULES = {
-    fh05: "Rule: calibrated stats ≥ 85%, real first-half data (not the estimate), " + RULE_BASE + RULE_TOP,
-    goals: "Rule: calibrated stats ≥ 85%, " + RULE_BASE + RULE_TOP,
-    dc: "Rule: calibrated stats ≥ 85%, " + RULE_BASE + RULE_TOP,
-    ml: "Rule: calibrated stats ≥ 65%, " + RULE_BASE + RULE_TOP,
-    spread: "Rule: calibrated stats ≥ 85%, " + RULE_BASE + " At most the 2 best lines per game." + RULE_TOP,
+    fh05: ruleFor("fh05") + "real first-half data, " + RULE_BASE + RULE_TOP,
+    goals: ruleFor("o15") + RULE_BASE + RULE_TOP,
+    dc: ruleFor("dc") + RULE_BASE + RULE_TOP,
+    ml: ruleFor("ml") + RULE_BASE + RULE_TOP,
+    spread: ruleFor("spread") + RULE_BASE + " At most the 2 best lines per game." + RULE_TOP,
   };
   function realStats(m) {
     var st = m.stats;
     return !!(st && st.p && st.home.all && st.away.all && st.home.all.n >= 6 && st.away.all.n >= 6);
   }
-  /* Tabs show legs at ≥85% (ML ≥65%); the suggestion pool takes every leg at ≥75% (ML ≥65%) under the same base rules. */
-  var TAB_MIN = 0.85, POOL_MIN = 0.75, ML_MIN = 0.65;
+  /* Tabs: each tab's own rule. Suggestion pool: every leg with confidence ≥ 60% under the same base rules; min 0 = no floor. */
+  var POOL_MIN = 0.6;
   function passLeg(m, l, min) {
     if (!realStats(m) || l.statP == null || l.edge == null) return false;
-    var floor = min === 0 ? 0 : l.type === "ml" ? ML_MIN : min || TAB_MIN;
-    if (l.statP < floor - 1e-9) return false;
     if (l.type === "fh05" && m.stats.p.fhSource !== "data") return false;
-    return l.edge >= -0.05 - 1e-9;
+    if (min === 0) return true;
+    if (min != null) return l.conf >= min - 1e-9;
+    var t = TAB_T[l.type];
+    if (l.conf < t - 1e-9) return false;
+    return !AGREE[l.type] || (l.adjP >= t - 1e-9 && l.price >= t - 1e-9);
   }
   function shortLegs(m, type, min) {
     var legs = legsOf(m, type).filter(function (l) { return passLeg(m, l, min); });
@@ -479,7 +492,8 @@
   }
 
   function pois(l, k) { var p = Math.exp(-l); for (var i = 1; i <= k; i++) p *= l / i; return p; }
-  function model(m) {
+  /* v28 form model (last 10 + venue 10 frequencies blended with Poisson). Kept for the spread blend and as the fallback. */
+  function oldModel(m) {
     var H = m.stats.home, A = m.stats.away;
     var h = H.all, a = A.all;
     function mix(x, y, key) { return y && y.n >= 4 ? 0.6 * x[key] + 0.4 * y[key] : x[key]; }
@@ -516,6 +530,36 @@
       var f2 = op.margins.filter(function (x) { return -x + line > 0; }).length / op.margins.length;
       return blend(pp, (f1 + f2) / 2);
     };
+    return P;
+  }
+  /* v29 model, chosen per market by a walk-forward test on Flashscore results (eval/, MODEL.md):
+     per-league team ratings (clmodel.js), one setting per market; spread = 75% ratings + 25% the v28 form model. */
+  var FIT_CFG = {
+    o15: { xi: 0, k: 24, kFh: 24, rho: -0.08 },
+    mldc: { xi: 0, k: 4, kFh: 4, rho: -0.08 },
+    sp: { xi: 0.01, k: 8, kFh: 8, rho: 0 },
+    fh: { xi: 0, k: 12, kFh: 12, rho: 0 },
+  };
+  var SP_OLD = 0.25;
+  /* games: [{t, home, away, hf, af, hh, ah}] finished before T. */
+  CL.fitAll = function (games, T) {
+    var M = window.CLModel, out = {};
+    if (!M) return null;
+    Object.keys(FIT_CFG).forEach(function (k) { out[k] = M.fitLeague(games, T, Object.assign({}, M.DEF, FIT_CFG[k])); });
+    return out;
+  };
+  /* m.stats + either m._fits/m._names (backtest) or the Flashscore league fit and resolved names (live). */
+  function model(m) {
+    var P = oldModel(m), M = window.CLModel;
+    P.fh05 = null; P.fhSource = "est"; P.model = "v28";
+    var fits = m._fits, names = m._names;
+    if (!fits && CL.fs && CL.fs.fitsFor && m.league && m._fs) { fits = CL.fs.fitsFor(m.league.code); names = [m._fs.home, m._fs.away]; }
+    if (!M || !fits || !names || !names[0] || !names[1]) { P.fh05 = P.fhEst; return P; }
+    var a = M.predict(fits.o15, names[0], names[1]), b = M.predict(fits.mldc, names[0], names[1]), c = M.predict(fits.sp, names[0], names[1]), f = M.predict(fits.fh, names[0], names[1]);
+    if (a) P.o15 = a.o15;
+    if (b) { P.home = b.home; P.draw = b.draw; P.away = b.away; P.lh = b.lh; P.la = b.la; P.model = "v29"; }
+    if (c) { var old = P.spread; P.spread = function (side, line) { return SP_OLD * old(side, line) + (1 - SP_OLD) * c.spread(side, line); }; }
+    if (f && f.fh05 != null) { P.fh05 = f.fh05; P.fhSource = "data"; } else P.fh05 = P.fhEst;
     return P;
   }
 
@@ -847,8 +891,8 @@
     if (n != null && !S.maxLegsSet) S.maxLegs = n;
     /* Types always default to Mixed; only the reader can switch to Any. */
     if (!S.mixedSet) S.mixed = true;
-    /* The pool stays ≥75% unless the backtest found the unfiltered pool clearly better. */
-    S.poolAll = !!poolAll;
+    /* v29: the pool is fixed at confidence ≥60% (offline test); the backtest no longer switches it. */
+    S.poolAll = false;
     renderMaxLegs();
   };
   function suggest() {
@@ -858,10 +902,10 @@
     var vis = visible();
     var maxVol = Math.max.apply(null, vis.map(function (m) { return m.volume; }).concat([1]));
     var byMatch = {}, poolLegs = {};
-    /* Every leg that passes the base shortlist rules at ≥75% calibrated (ML ≥65%), not only the tabs' top 10. */
+    /* Every leg that passes the base shortlist rules at confidence ≥60%, not only the tabs' top 10. */
     S.suggestTypes.forEach(function (t) {
       vis.forEach(function (m) {
-        var ls = shortLegs(m, t, S.poolAll ? 0 : POOL_MIN);
+        var ls = shortLegs(m, t, POOL_MIN);
         if (ls.length) poolLegs[m.slug] = (poolLegs[m.slug] || []).concat(ls);
       });
     });
@@ -875,15 +919,15 @@
       legs.sort(function (a, b) { return b.score - a.score; });
       if (legs.length) byMatch[m.slug] = legs;
     });
-    /* One leg per match; each leg's odds come from its price, its value from the calibrated, adjusted stats probability. */
+    /* One leg per match; each leg's odds come from its price, its value from its confidence (the tab's tested stats/price blend). */
     var groups = [];
     Object.keys(byMatch).forEach(function (k) {
-      var g = byMatch[k].filter(function (l) { return l.statP != null && l.adjP > 0; }).map(function (l) { return { cost: -Math.log(l.price), val: Math.log(l.adjP), l: l, t: CL.TYPE_GROUPS.indexOf(l.type) }; });
+      var g = byMatch[k].filter(function (l) { return l.statP != null && l.conf > 0; }).map(function (l) { return { cost: -Math.log(l.price), val: Math.log(l.conf), l: l, t: CL.TYPE_GROUPS.indexOf(l.type) }; });
       if (g.length) groups.push(g);
     });
     var mixed = S.mixed, cap = mixed ? CL.MIXED_MAX : CL.ANY_LEGS;
     var n = S.maxLegs || cap, nLabel = (S.maxLegs ? "at most " + S.maxLegs + " legs" : "any number of legs (up to " + cap + ")") + (mixed ? ", one per market type" : ", any types");
-    var poolTxt = S.poolAll ? "all shortlist legs, no probability floor (backtest: unfiltered pool clearly better)" : "shortlist legs ≥75% (ML ≥65%)";
+    var poolTxt = "shortlist legs with confidence ≥60%";
     var btn = document.getElementById("suggest");
     btn.disabled = true;
     msg.textContent = "Searching " + groups.length + (groups.length === 1 ? " match…" : " matches…");
@@ -892,6 +936,7 @@
       var best = job.best(n);
       if (!best) { msg.textContent = "No combo at odds 1.90 to 2.15 with " + nLabel + " from " + poolTxt + " (" + groups.length + (groups.length === 1 ? " game" : " games") + " qualify). Allow more legs" + (mixed ? ", switch to Any types," : "") + " or widen the time window, leagues or leg types."; return; }
       var p = { legs: best.legs.map(function (x) { return x.l; }), prod: Math.exp(-best.cost), calP: Math.exp(best.val) };
+      CL.lastSuggest = p;
       var pending = vis.filter(function (m) { return m.statsState === "loading" || m.moreState === "loading"; }).length;
       msg.textContent = "Best combo with " + nLabel + ", " + poolTxt + ": ";
       msg.append.apply(msg, chanceNodes(p.calP));
@@ -899,9 +944,9 @@
       drawPicks([p]);
     });
   }
-  /* Shown combo chance: the product of the legs' calibrated stats probabilities, unscaled. */
+  /* Shown combo chance: the product of the legs' confidences (stats/price blend), unscaled. */
   function chanceNodes(calP) {
-    return ["calibrated chance ", el("bdi", null, pct(calP))];
+    return ["estimated chance ", el("bdi", null, pct(calP))];
   }
   CL.comboChanceNodes = chanceNodes;
   function drawPicks(picks) {

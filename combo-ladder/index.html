@@ -10,8 +10,8 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap"
     />
-    <link rel="stylesheet" href="hark.css?v=28" />
-    <link rel="stylesheet" href="hark-hero.css?v=28" />
+    <link rel="stylesheet" href="hark.css?v=29" />
+    <link rel="stylesheet" href="hark-hero.css?v=29" />
     <style>
       .x-ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; }
       .x-stack { display: grid; gap: 14px; }
@@ -219,7 +219,7 @@
       .seg a:hover { color: var(--x-text) !important; }
       .seg a[aria-current="true"] { background: var(--x-grad) !important; color: #fff !important; }
       .theme-btn { display: none !important; }
-      .hero { background-image: linear-gradient(90deg, rgb(6 10 20 / 0.92) 0%, rgb(6 10 20 / 0.55) 55%, rgb(6 10 20 / 0.25) 100%), linear-gradient(180deg, rgb(6 10 20 / 0) 60%, rgb(6 10 20 / 0.9) 100%), url("hero.jpg?v=28") !important; background-size: cover !important; background-position: center !important; border: 1px solid var(--x-line); border-radius: 28px; box-shadow: 0 30px 80px -30px rgb(139 92 246 / 0.45); }
+      .hero { background-image: linear-gradient(90deg, rgb(6 10 20 / 0.92) 0%, rgb(6 10 20 / 0.55) 55%, rgb(6 10 20 / 0.25) 100%), linear-gradient(180deg, rgb(6 10 20 / 0) 60%, rgb(6 10 20 / 0.9) 100%), url("hero.jpg?v=29") !important; background-size: cover !important; background-position: center !important; border: 1px solid var(--x-line); border-radius: 28px; box-shadow: 0 30px 80px -30px rgb(139 92 246 / 0.45); }
     </style>
   </head>
   <body>
@@ -317,7 +317,7 @@
           <div class="head">
             <p class="head__eyebrow">Backtest · last 28 days</p>
             <h2>Is the stats confidence honest?</h2>
-            <p class="head__sub">Every finished match in the last 28 days, re-predicted from each team's games before kickoff only: same last 10 and venue 10, same model as the tabs. Matches where either team had under 5 earlier games are skipped.</p>
+            <p class="head__sub">Every finished match in the last 28 days, re-predicted from games before the match day only, with the same v29 model as the tabs. Matches where either team had under 5 earlier games are skipped.</p>
           </div>
           <div class="x-stack">
             <div class="x-panel">
@@ -328,7 +328,7 @@
               </div>
             </div>
             <div id="bt-out" class="x-stack"></div>
-            <p class="fineprint">Stats probability only (no Polymarket price, no missing-player or motivation nudges). Gap = actual minus predicted; Brier = mean squared error, lower is better. BTTS uses the same Poisson-and-frequency blend as Over 1.5. Each day's combo is the one at odds 1.90 to 2.15 (product of 1/calibrated probability), one leg per match, with the highest product of calibrated probabilities, run once per max-legs setting, both Mixed (at most one leg per market type) and Any types, and for two leg pools: calibrated ≥75% (ML ≥65%) with both teams 6+ prior games, and unfiltered. The live suggestion keeps the ≥75% pool unless the unfiltered pool wins 2+ more days. A band overconfident by more than 5 pts on 50+ predictions shrinks that market's live stats probability toward 50%, for this visit only.</p>
+            <p class="fineprint">Stats probability only (no Polymarket price, no missing-player or motivation nudges), from the v29 model: per-league team ratings fitted on games before each match day. Gap = actual minus predicted; Brier = mean squared error, lower is better. Each day's combo is the one at odds 1.90 to 2.15 (product of 1/model probability), one leg per match, with the highest product of model probabilities, run once per max-legs setting, both Mixed (at most one leg per market type) and Any types, and for two leg pools: model ≥60% with both teams 6+ prior games, and unfiltered. No shrink is applied to live cards in v29.</p>
           </div>
         </section>
 
@@ -354,10 +354,11 @@
       <span id="slipbar-text"></span>
       <a href="#builder">Slip</a>
     </div>
-    <script src="hark.js?v=28"></script>
-    <script src="ladder.js?v=28"></script>
-    <script src="markets.js?v=28"></script>
-    <script src="fsstats.js?v=28"></script>
-    <script src="backtest.js?v=28"></script>
+    <script src="hark.js?v=29"></script>
+    <script src="ladder.js?v=29"></script>
+    <script src="clmodel.js?v=29"></script>
+    <script src="markets.js?v=29"></script>
+    <script src="fsstats.js?v=29"></script>
+    <script src="backtest.js?v=29"></script>
   </body>
 </html>

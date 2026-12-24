@@ -21,7 +21,7 @@
   ];
   /* Markets that can be combo legs (BTTS has no live tab). */
   var LEG_MK = { o15: 1, fh05: 1, dc1x: 1, dcx2: 1, mlh: 1, mla: 1, sp15d: 1, sp15f: 1 };
-  var VERSION = "v20";
+  var VERSION = "v29";
   var BANDS = [
     { lo: 0.6, hi: 0.7, label: "60–70%" }, { lo: 0.7, hi: 0.8, label: "70–80%" },
     { lo: 0.8, hi: 0.9, label: "80–90%" }, { lo: 0.9, hi: 1.01, label: "90%+" },
@@ -45,8 +45,9 @@
     }
     return null;
   }
+  /* v29: no shrink. The offline walk-forward test (MODEL.md) found the raw v29 probabilities better calibrated than any shrink or Platt fit. */
   BT.shrink = function (l) {
-    if (l.statP == null || l.calib) return;
+    if (!BT.applyShrink || l.statP == null || l.calib) return;
     var mk = marketOf(l), f = mk && BT.factors[mk];
     if (!f) return;
     var raw = l.statP;
@@ -88,17 +89,18 @@
     return { date: new Date(Number(r[0]) * 1000), home: String(r[1]), away: String(r[2]), hf: hf, af: af, hh: hh, ah: ah };
   }
   /* Predictions for one match, from both teams' earlier games. */
-  function predict(g, hHist, aHist) {
+  function predict(g, hHist, aHist, fits) {
     var hs = teamStats(hHist, true), as = teamStats(aHist, false);
     if (!hs.fh || !as.fh) { hs.fh = null; as.fh = null; }
-    var P = K.model({ stats: { home: hs, away: as } });
+    /* Same model as the tabs (v29 ratings fitted on this league's games before the match day). */
+    var P = K.model({ stats: { home: hs, away: as }, _fits: fits, _names: [g.home, g.away] });
     var n = Math.min(hs.all.n, as.all.n), w = n / (n + 4);
     var pb = (1 - Math.exp(-P.lh)) * (1 - Math.exp(-P.la));
     var bt = 0.5 * pb + 0.5 * (w * (hs.all.btts + as.all.btts) / 2 + (1 - w) * pb);
     var tot = g.hf + g.af, out = [];
     function add(id, p, y) { if (p != null && !isNaN(p)) out.push({ m: id, p: p, y: y ? 1 : 0 }); }
     add("o15", P.o15, tot >= 2);
-    if (g.hh != null && g.ah != null) add("fh05", P.fh05, g.hh + g.ah >= 1);
+    if (g.hh != null && g.ah != null && P.fhSource === "data") add("fh05", P.fh05, g.hh + g.ah >= 1);
     add("dc1x", 1 - P.away, g.hf >= g.af);
     add("dcx2", 1 - P.home, g.af >= g.hf);
     add("mlh", P.home, g.hf > g.af);
@@ -149,7 +151,7 @@
         for (; J.ri < stop; J.ri++) { var pg = parseRow(J.rows[J.ri]); if (pg) J.parsed.push(pg); }
         if (J.ri >= J.rows.length) {
           J.parsed.sort(function (a, b) { return a.date - b.date; });
-          J.games = J.parsed; J.rows = null; J.parsed = null; J.gi = 0; J.hist = new Map();
+          J.games = J.parsed; J.rows = null; J.parsed = null; J.gi = 0; J.hist = new Map(); J.fitCache = {};
         }
         continue;
       }
@@ -159,7 +161,11 @@
       if (t >= J.start && t < J.end && g.home !== g.away && hH.length >= MIN_PRIOR && aH.length >= MIN_PRIOR) {
         var id = J.code + "|" + (J.gi - 1), day = dayFmt.format(g.date), name = g.home + " – " + g.away;
         var ng = Math.min(hH.length, aH.length);
-        predict(g, hH, aH).forEach(function (x) { x.id = id; x.day = day; x.name = name; x.ng = ng; J.preds.push(x); });
+        /* Ratings fitted once per league per Tehran day, on games before that day only. */
+        var T0 = Date.parse(day + "T00:00:00+03:30");
+        if (!J.fitCache) J.fitCache = {};
+        if (!J.fitCache[T0]) { var before = []; for (var bi = 0; bi < J.games.length && J.games[bi].date.getTime() < T0; bi++) { var bg = J.games[bi]; if (bg.home !== bg.away) before.push({ t: bg.date.getTime(), home: bg.home, away: bg.away, hf: bg.hf, af: bg.af, hh: bg.hh, ah: bg.ah }); } J.fitCache[T0] = CL.fitAll ? CL.fitAll(before, T0) : null; }
+        predict(g, hH, aH, J.fitCache[T0]).forEach(function (x) { x.id = id; x.day = day; x.name = name; x.ng = ng; J.preds.push(x); });
         J.matches++;
       }
       /* History grows only after the match is used, so a match never sees itself or anything later. */
@@ -185,7 +191,7 @@
     var bands = BANDS.map(function (B) { var s = summary(list.filter(function (x) { return x.p >= B.lo && x.p < B.hi; })); s.label = B.label; return s; });
     var hot = bands.filter(function (b) { return b.n >= 50 && (b.pred - b.act) * 100 > 5; });
     var f = null;
-    if (hot.length) {
+    if (hot.length && BT.applyShrink) {
       var num = 0, den = 0;
       hot.forEach(function (b) { num += b.n * (b.act - 0.5); den += b.n * (b.pred - 0.5); });
       f = den > 0 ? Math.max(0.5, Math.min(1, num / den)) : null;
@@ -244,15 +250,15 @@
   /* ---------- Daily ~2.0 combo, per max-legs setting: odds 1.90 to 2.15 from calibrated probabilities, one leg per match,
      the highest product of calibrated probabilities. One search per day serves all four settings. ---------- */
   var SETTINGS = [2, 3, 4, 0];
-  /* Leg pools: true = calibrated ≥75% (ML ≥65%) and both teams 6+ prior games, like the live suggestion; false = every leg. */
-  var POOLS = [true, false], POOL_MIN = 0.75, ML_MIN = 0.65, POOL_GAMES = 6;
+  /* Leg pools: true = model ≥60% and both teams 6+ prior games, like the live suggestion; false = every leg. */
+  var POOLS = [true, false], POOL_MIN = 0.6, ML_MIN = 0.6, POOL_GAMES = 6;
   var GROUP_OF = { o15: 0, fh05: 1, dc1x: 2, dcx2: 2, mlh: 3, mla: 3, sp15d: 4, sp15f: 4 };
   function calP(x) {
     var f = BT.factors[x.m];
     return f ? Math.max(0.02, Math.min(0.98, 0.5 + f * (x.p - 0.5))) : x.p;
   }
   function inPool(x, p) { return x.ng >= POOL_GAMES && p >= (x.m === "mlh" || x.m === "mla" ? ML_MIN : POOL_MIN) - 1e-9; }
-  /* Per day: the leg pools are built 1,000 predictions at a time, then four searches (pool ≥75% / unfiltered × mixed / any)
+  /* Per day: the leg pools are built 1,000 predictions at a time, then four searches (pool ≥60% / unfiltered × mixed / any)
      run a few matches per chunk and serve all 16 settings. A search step is skipped when its last match's cost would overrun the chunk. */
   function comboStep() {
     var t0 = now(), J = job, worked = false;
@@ -321,12 +327,19 @@
   function comboDone() {
     var J = job, R = J.partial;
     R.combos = J.combos; R.bestCombo = pickBest(J.combos); R.at = new Date();
-    /* Live default: always Mixed types; the best Mixed ≥75% setting, unless the best Mixed unfiltered one won 2+ more days at no lower win rate. */
+    /* Live default: always Mixed types; the best Mixed ≥60% setting, unless the best Mixed unfiltered one won 2+ more days at no lower win rate. */
     var bf = pickBest(J.combos.filter(function (c) { return c.mixed && c.filt; })), bu = pickBest(J.combos.filter(function (c) { return c.mixed && !c.filt; }));
+    /* v29: backtest combos are priced at model odds, not market prices, and the offline test at market prices found no gain from more legs,
+       so the fewest legs within one won day of the best Mixed setting become the default. */
+    if (bf && bf.enough) {
+      var near = J.combos.filter(function (c) { return c.mixed && c.filt && c.days >= 15 && c.won >= bf.c.won - 1; });
+      near.sort(function (x, y) { return (x.n || 99) - (y.n || 99); });
+      if (near.length) bf = { c: near[0], enough: true };
+    }
     R.bestF = bf; R.bestU = bu;
     R.poolAll = !!(bu && bu.enough && (!bf || bu.c.won >= bf.c.won + 2 && bu.c.won / bu.c.days >= bf.c.won / bf.c.days - 1e-9));
     R.live = R.poolAll ? bu : bf;
-    /* Combo calibration on the live default setting (3 legs, mixed, pool ≥75% when the backtest has too few days). */
+    /* Combo calibration on the live default setting (3 legs, mixed, pool ≥60% when the backtest has too few days). */
     var LC = R.live && R.live.enough ? R.live.c : J.combos.filter(function (c) { return c.n === 3 && c.mixed && c.filt; })[0];
     var cs = null;
     if (LC && LC.cal.length) {
@@ -408,20 +421,20 @@
     var applied = MARKETS.filter(function (M) { return R.markets[M.id].factor; });
     out.append(el("p", { class: "x-msg" + (applied.length ? " x-msg--ok" : "") }, applied.length
       ? "Shrink applied on live cards: " + applied.map(function (M) { var x = R.markets[M.id]; return M.label + " ×" + x.factor.toFixed(2) + " (" + x.hot.join(", ") + " overconfident)"; }).join(" · ") + ". The stats probability moves toward 50% by the factor; spread factors apply to every positive (+1.5) or negative (−1.5) line; BTTS has no live tab."
-      : "No band is overconfident by more than 5 pts on 50+ predictions, so live confidence is unchanged."));
+      : "v29: no shrink applied to live cards; the offline walk-forward test found the raw v29 probabilities better calibrated (MODEL.md)."));
     out.append(el("div", { class: "x-bt-grid" }, MARKETS.map(function (M) { return marketTable(M, R.markets[M.id]); })));
   }
   function legName(n) { return n ? String(n) : "Any"; }
   function typeName(c) { return c.mixed ? "Mixed types" : "Any types"; }
-  function poolName(c) { return c.filt ? "pool ≥75%" : "unfiltered pool"; }
+  function poolName(c) { return c.filt ? "pool ≥60%" : "unfiltered pool"; }
   function comboName(c) { return "max legs " + legName(c.n) + " · " + typeName(c).toLowerCase() + " · " + poolName(c); }
   /* What the live suggestion uses, and why. */
   function poolLine(R) {
     var L = R.live, F = R.bestF, U = R.bestU;
     if (!L) return "";
-    if (R.poolAll) return "Among Mixed settings the unfiltered pool is clearly better: its best won " + U.c.won + " of " + U.c.days + " days vs " + (F ? F.c.won + " of " + F.c.days : "none") + " for the ≥75% pool, so the live default is the best Mixed setting: max legs " + legName(L.c.n) + ", mixed types, all shortlist legs (no probability floor).";
-    if (!L.enough) return "Under 15 Mixed combo days for the ≥75% pool, so the live default keeps 3 legs, mixed types, pool ≥75%.";
-    return "Live default (best Mixed setting): max legs " + legName(L.c.n) + ", mixed types, pool ≥75% (won " + L.c.won + " of " + L.c.days + " days" + (U ? "; best Mixed unfiltered " + U.c.won + " of " + U.c.days : "") + ").";
+    if (R.poolAll) return "Among Mixed settings the unfiltered pool is clearly better: its best won " + U.c.won + " of " + U.c.days + " days vs " + (F ? F.c.won + " of " + F.c.days : "none") + " for the ≥60% pool, so the live default is the best Mixed setting: max legs " + legName(L.c.n) + ", mixed types, all shortlist legs (no probability floor).";
+    if (!L.enough) return "Under 15 Mixed combo days for the ≥60% pool, so the live default keeps 3 legs, mixed types, pool ≥75%.";
+    return "Live default (fewest legs within 1 won day of the best Mixed setting): max legs " + legName(L.c.n) + ", mixed types, pool ≥60% (won " + L.c.won + " of " + L.c.days + " days" + (U ? "; best Mixed unfiltered " + U.c.won + " of " + U.c.days : "") + ").";
   }
   function comboTable(R) {
     var list = R.combos || [], BC = R.bestCombo, LV = R.live;
@@ -431,7 +444,7 @@
       return el("tr", { class: isBest || isLive ? "is-highlight" : null },
         el("th", { scope: "row" }, legName(c.n), isBest ? el("span", { class: "dot", text: "Best" }) : isLive ? el("span", { class: "dot", text: "Live default" }) : null),
         cell(cols[1], c.mixed === false ? "Any" : "Mixed", c.mixed === false ? "muted" : null),
-        cell(cols[2], c.filt ? "≥75%, 6+ games" : "Unfiltered", c.filt ? null : "muted"),
+        cell(cols[2], c.filt ? "≥60%, 6+ games" : "Unfiltered", c.filt ? null : "muted"),
         cell(cols[3], String(c.days), "num"),
         cell(cols[4], String(c.won), "num"),
         cell(cols[5], rate(c.won, c.days), "num"),
@@ -442,7 +455,7 @@
       : "Best: " + comboName(BC.c) + ", won " + BC.c.won + " of " + BC.c.days + " days (" + rate(BC.c.won, BC.c.days) + "). " + poolLine(R) + (LV && LV.enough ? " It applies unless you picked otherwise." : "");
     return el("div", null,
       el("div", { class: "table-wrap" }, el("table", null,
-        el("caption", null, "Daily ~2.0 combo by max legs, types and leg pool (≥75% calibrated, ML ≥65%, both teams 6+ prior games vs unfiltered), last " + DAYS + " days"),
+        el("caption", null, "Daily ~2.0 combo by max legs, types and leg pool (≥60% model, both teams 6+ prior games vs unfiltered), last " + DAYS + " days"),
         el("thead", null, el("tr", null, cols.map(function (c) { return el("th", { scope: "col", text: c }); }))),
         el("tbody", null, rows))),
       el("p", { class: "x-msg" + (BC && BC.enough ? " x-msg--ok" : ""), text: line }),

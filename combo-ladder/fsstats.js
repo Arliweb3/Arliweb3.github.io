@@ -271,6 +271,17 @@
     });
   }
 
+  /* v29 model: per-league team-rating fits on every Flashscore result (CL.fitAll, clmodel.js), once per league per load. */
+  FS.fitsFor = function (code) {
+    var L = league(code);
+    if (!L || !CL.fitAll) return null;
+    if (L.fits === undefined) {
+      var gs = L.games.filter(function (g) { return g.home !== g.away; }).map(function (g) { return { t: g.date.getTime(), home: g.home, away: g.away, hf: g.hf, af: g.af, hh: g.hh, ah: g.ah }; });
+      L.fits = CL.fitAll(gs, Date.now());
+    }
+    return L.fits;
+  };
+
   /* Put Flashscore stats on a match; true when it now has them. Cheap when cached; queued when this task has used its budget. */
   FS.apply = function (m) {
     if (m.stats && m.stats.src === "fs") return true;
