@@ -1,4 +1,4 @@
-/* Combo Ladder: live Polymarket prices and markets; every team stat, form, H2H, table and missing player from Flashscore (fsstats.js). */
+/* Combo Ladder: live Polymarket prices and markets; every team stat, form, H2H, table and missing player from Flashscore (fsstats.js); FotMob fills missing players only where Flashscore lists none. */
 (function () {
   var CL = (window.CL = window.CL || {});
   var el = CL.el, pct = CL.pct;
@@ -320,9 +320,9 @@
   }
 
   /* ---------- Missing players (Flashscore match page, missing.json via fsstats.js) ---------- */
-  /* { home: [...], away: [...], at } for a game Flashscore answered, null otherwise. "Inactive" entries are listed but never counted. */
+  /* { home: [...], away: [...], at, src } from Flashscore, or from FotMob where Flashscore lists nobody; null otherwise. "Inactive" (and FotMob "Doubtful"/"Day to day") entries are listed but never counted. */
   function missingOf(m) { return CL.fs && CL.fs.missingFor ? CL.fs.missingFor(m) : null; }
-  function counted(x) { return !x.inactive; }
+  function counted(x) { return !x.inactive && !x.doubt; }
 
   /* ---------- Motivation (Flashscore table and its zones) and rest (Flashscore results) ---------- */
   var CUP_RE = /\bcup\b|coupe|copa|pokal|coppa|champions league|super ?cup|supercoppa|trophy/i;
@@ -576,6 +576,7 @@
       : S.matches.length + (S.matches.length === 1 ? " game" : " games") + " (" + vis.length + " in this window)" + (moreErr ? " · goals and spread markets failed for " + moreErr + ": " + (S.moreErr || "error") : "");
     rows.push(srcRow("Polymarket", pmState, pmText, loadEvents));
     if (CL.fs && CL.fs.missingRow) rows.push(CL.fs.missingRow(vis, srcRow));
+    if (CL.fs && CL.fs.fotmobRow) rows.push(CL.fs.fotmobRow(vis, srcRow));
     box.textContent = "";
     box.append(el("ul", { class: "x-sources", "aria-live": "polite" }, rows));
   }
@@ -665,11 +666,11 @@
 
   var iFmt = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Tehran", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
   function missStampText(M) {
-    return "Missing players: Flashscore · updated " + (M && M.at ? iFmt.format(M.at) + " Tehran" : "—");
+    return "Missing players: " + (M && M.src ? M.src : "Flashscore") + (M && M.src === "FotMob" ? " (Flashscore lists nobody for this match)" : "") + " · updated " + (M && M.at ? iFmt.format(M.at) + " Tehran" : "—");
   }
   function injCount(list) {
-    var o = list.filter(counted).length, q = list.length - o;
-    return list.length ? o + " missing" + (q ? ", " + q + " inactive" : "") : "none listed";
+    var o = list.filter(counted).length, q = list.filter(function (x) { return x.inactive; }).length, dq = list.filter(function (x) { return x.doubt; }).length;
+    return list.length ? o + " missing" + (q ? ", " + q + " inactive" : "") + (dq ? ", " + dq + " doubtful" : "") : "none listed";
   }
   function motLine(m) {
     var mh = motivationOf(m, "home"), ma = motivationOf(m, "away");
@@ -690,7 +691,7 @@
     var ul = el("ul", { class: "x-inj" });
     list.forEach(function (x) {
       ul.append(el("li", null,
-        el("span", { class: "x-st " + (x.inactive ? "x-st--doubt" : "x-st--out"), text: x.inactive ? "Inactive" : "Out" }),
+        el("span", { class: "x-st " + (x.inactive || x.doubt ? "x-st--doubt" : "x-st--out"), text: x.inactive ? "Inactive" : x.doubt ? "Doubtful" : "Out" }),
         el("bdi", null, x.player),
         x.susp ? el("span", { class: "pill", text: "Suspension" }) : null,
         x.reason ? el("small", null, x.reason) : null));
@@ -708,9 +709,9 @@
     var M = missingOf(m);
     var box = el("div", { class: "x-stack x-gap-s" });
     if (!M) {
-      box.append(el("p", { class: "x-statline" }, el("span", { class: "chip", text: "No list" }), " No Flashscore missing-players list for this match"));
+      box.append(el("p", { class: "x-statline" }, el("span", { class: "chip", text: "No list" }), " No missing-players list for this match (Flashscore or FotMob)"));
     } else {
-      var s = el("p", { class: "x-statline" }, el("span", { class: "x-label", text: "Injuries & suspensions: " }),
+      var s = el("p", { class: "x-statline" }, el("span", { class: "x-label", text: "Injuries & suspensions" }), " ", el("span", { class: "pill", text: M.src || "Flashscore" }), " ",
         CL.team(m.home, m.teams.home), " ", el("b", { text: injCount(M.home) }), " · ", CL.team(m.away, m.teams.away), " ", el("b", { text: injCount(M.away) }));
       box.append(s);
       if (M.home.length || M.away.length) {
@@ -766,8 +767,8 @@
     var mot = motLine(m);
     box.append(el("p", { class: "x-label", text: "Motivation and rest" }), mot || el("p", { class: "x-statline", text: "No standings for this match." }));
     var M = missingOf(m);
-    box.append(el("p", { class: "x-label", text: "Missing players" }), M ? missingFull(m, M) : el("p", { class: "x-statline" }, el("span", { class: "chip", text: "No list" }), " No Flashscore missing-players list for this match"));
-    box.append(el("p", { class: "fineprint", text: "Source: Flashscore (exact scores, table, missing players). Each team's last 10 finished games in this competition; the Home or away column = the home side's home games and the away side's away games. 1H figures count only games with a known half-time score." }));
+    box.append(el("p", { class: "x-label", text: "Missing players" }), M ? missingFull(m, M) : el("p", { class: "x-statline" }, el("span", { class: "chip", text: "No list" }), " No missing-players list for this match (Flashscore or FotMob)"));
+    box.append(el("p", { class: "fineprint", text: "Source: Flashscore (exact scores, table, missing players); FotMob only for missing players where Flashscore lists nobody. Each team's last 10 finished games in this competition; the Home or away column = the home side's home games and the away side's away games. 1H figures count only games with a known half-time score." }));
   }
 
   function renderList() {

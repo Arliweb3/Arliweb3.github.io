@@ -1,5 +1,5 @@
 /* Combo Ladder: every team stat, form, H2H, table (with Flashscore's own zones), rest day and missing player comes from Flashscore:
-   results.json (fs_results.py) and missing.json (fs_missing.py). No other stats source; a game Flashscore doesn't cover gets no stats.
+   results.json (fs_results.py) and missing.json (fs_missing.py); FotMob (fotmob.json, fotmob_fill.py) only fills missing players where Flashscore lists none. No other stats source; a game Flashscore doesn't cover gets no stats.
    Cheap by design: one index per league (built once), each team name resolved once per league (misses cached too),
    each game's stats computed once, and the work done in small time-boxed batches so the main thread never blocks. */
 (function () {
@@ -397,32 +397,56 @@
   /* ---------- Missing players: missing.json (fs_missing.py), Flashscore's match-page list per upcoming game. ---------- */
   var MP = { state: "idle", err: "", data: null, at: null, byLeague: {} };
   FS.mp = MP;
-  var SUSP_RE = /red card|yellow card|suspen/i, INACTIVE_RE = /inactive/i;
-  function mpList(arr) {
+  /* FotMob gap-filler: fotmob.json (fotmob_fill.py) only holds games whose Flashscore list is empty; Flashscore always wins. */
+  var FM = { state: "idle", err: "", data: null, at: null, byId: {}, byLeague: {} };
+  FS.fm = FM;
+  var SUSP_RE = /red card|yellow card|suspen/i, INACTIVE_RE = /inactive/i, DOUBT_RE = /doubtful|day to day/i;
+  function mpList(arr, fotmob) {
     return (Array.isArray(arr) ? arr : []).filter(Array.isArray).map(function (x) {
       var reason = String(x[1] || "");
-      return { player: String(x[0] || "?"), reason: reason, importance: x[2] == null ? null : Number(x[2]), susp: SUSP_RE.test(reason), inactive: INACTIVE_RE.test(reason) };
+      /* FotMob's "Doubtful" / "Day to day" players may still play: listed, never counted (like Flashscore's "Inactive"). */
+      return { player: String(x[0] || "?"), reason: reason, importance: x[2] == null ? null : Number(x[2]), susp: SUSP_RE.test(reason), inactive: INACTIVE_RE.test(reason), doubt: !!fotmob && DOUBT_RE.test(reason) };
     });
   }
-  /* The game's list, matched on the same Flashscore team names the stats use, kickoff within 36 h; null when Flashscore has no answer for it. */
-  FS.missingFor = function (m) {
-    if (MP.state !== "ok" || !FS.is(m)) return null;
-    var r = m._fs;
-    if (!r || !r.home || !r.away) return null;
-    if (m._mpKey === MP.at + "|" + r.key) return m._mp;
-    var list = MP.byLeague[m.league.code] || [], t = m.time.getTime() / 1000, hit = null;
-    list.forEach(function (g) {
+  function findIn(list, r, t) {
+    var hit = null;
+    (list || []).forEach(function (g) {
       if (Math.abs(g.ts - t) > 36 * 3600) return;
       if (g.home === r.home && g.away === r.away) hit = { g: g, flip: false };
       else if (!hit && g.home === r.away && g.away === r.home) hit = { g: g, flip: true };
     });
-    var out = null;
+    return hit;
+  }
+  function sides(hit, fotmob) {
+    var mi = hit.g.missing || {};
+    var h = mpList(mi.home, fotmob), a = mpList(mi.away, fotmob);
+    return { home: hit.flip ? a : h, away: hit.flip ? h : a };
+  }
+  /* The game's list, matched on the same Flashscore team names the stats use, kickoff within 36 h. Flashscore first;
+     when Flashscore has no players listed for either team, FotMob's list for the same game (if fotmob.json has it).
+     null when neither has an answer. out.src says which one. */
+  FS.missingFor = function (m) {
+    if ((MP.state !== "ok" && FM.state !== "ok") || !FS.is(m)) return null;
+    var r = m._fs;
+    if (!r || !r.home || !r.away) return null;
+    var ck = MP.state + MP.at + "|" + FM.state + FM.at + "|" + r.key;
+    if (m._mpKey === ck) return m._mp;
+    var t = m.time.getTime() / 1000, out = null, fsOut = null;
+    var hit = MP.state === "ok" ? findIn(MP.byLeague[m.league.code], r, t) : null;
     if (hit && hit.g.ok) {
-      var mi = hit.g.missing || {};
-      var h = mpList(mi.home), a = mpList(mi.away);
-      out = { home: hit.flip ? a : h, away: hit.flip ? h : a, at: MP.at, id: hit.g.id };
+      var x = sides(hit, false);
+      fsOut = { home: x.home, away: x.away, at: MP.at, id: hit.g.id, src: "Flashscore" };
     }
-    m._mpKey = MP.at + "|" + r.key; m._mp = out;
+    if (fsOut && (fsOut.home.length || fsOut.away.length)) out = fsOut;
+    else if (FM.state === "ok") {
+      var fh = hit && FM.byId[hit.g.id] ? { g: FM.byId[hit.g.id], flip: hit.flip } : findIn(FM.byLeague[m.league.code], r, t);
+      if (fh) {
+        var y = sides(fh, true);
+        out = { home: y.home, away: y.away, at: FM.at, id: fh.g.id, src: "FotMob", url: fh.g.url || "" };
+      }
+    }
+    if (!out) out = fsOut;
+    m._mpKey = ck; m._mp = out;
     return out;
   };
   FS.loadMissing = function () {
@@ -445,16 +469,48 @@
     });
     return MP._p;
   };
+  /* Optional: the page works the same without fotmob.json (Flashscore lists only). */
+  FS.loadFotmob = function () {
+    if (FM.state === "loading" || FM.state === "ok") return FM._p;
+    FM.state = "loading"; FM.err = "";
+    FM._p = K.getJSON(url("fotmob.json"), false).then(function (j) {
+      if (!j || !Array.isArray(j.games)) throw new Error("fotmob.json: unexpected shape");
+      FM.data = j; FM.at = K.parseDate(j.updatedAt); FM.byId = {}; FM.byLeague = {};
+      j.games.forEach(function (g) {
+        if (!g || !g.code || !g.home || !g.away || !g.missing) return;
+        var rec = { id: g.id, ts: Number(g.ts), home: String(g.home), away: String(g.away), ok: true, missing: g.missing, url: g.url ? String(g.url) : "" };
+        FM.byId[g.id] = rec;
+        (FM.byLeague[g.code] = FM.byLeague[g.code] || []).push(rec);
+      });
+      FM.state = "ok";
+      K.soon();
+    }).catch(function (e) {
+      FM.state = e && e.status === 404 ? "missing" : "err";
+      FM.err = "fotmob.json: " + (e && e.status === 404 ? "not published (HTTP 404) · Flashscore lists only" : e instanceof SyntaxError ? "not valid JSON" : CL.errText(e));
+      K.soon();
+    });
+    return FM._p;
+  };
   FS.missingRow = function (vis, srcRow) {
     var name = "Flashscore missing players";
     var retry = MP.state === "err" || MP.state === "missing" ? function () { FS.loadMissing(); K.soon(); } : null;
     if (MP.state === "loading" || MP.state === "idle") return srcRow(name, "loading", "Fetching missing.json…", null);
     if (MP.state !== "ok") return srcRow(name, MP.state === "err" ? "err" : "none", MP.err, retry);
-    var st = vis.filter(FS.is), hit = st.filter(function (m) { return FS.missingFor(m); });
+    var st = vis.filter(FS.is), hit = st.filter(function (m) { var x = FS.missingFor(m); return x && x.src === "Flashscore"; });
     var listed = hit.filter(function (m) { var x = FS.missingFor(m); return x.home.length || x.away.length; }).length;
     return srcRow(name, hit.length ? "ok" : "none", MP.data.games.length + " upcoming games · " + hit.length + " of " + st.length + " games with stats matched · " + listed + " with players listed · updated " + (MP.at ? tz.format(MP.at) + " Tehran" : "—"), null);
+  };
+  FS.fotmobRow = function (vis, srcRow) {
+    var name = "FotMob missing players (gap-filler)";
+    var retry = FM.state === "err" ? function () { FS.loadFotmob(); K.soon(); } : null;
+    if (FM.state === "loading" || FM.state === "idle") return srcRow(name, "loading", "Fetching fotmob.json…", null);
+    if (FM.state !== "ok") return srcRow(name, FM.state === "err" ? "err" : "none", FM.err, retry);
+    var st = vis.filter(FS.is), used = st.filter(function (m) { var x = FS.missingFor(m); return x && x.src === "FotMob"; });
+    var listed = used.filter(function (m) { var x = FS.missingFor(m); return x.home.length || x.away.length; }).length;
+    return srcRow(name, used.length ? "ok" : "none", "Only where Flashscore lists nobody · " + FM.data.games.length + " games in file · " + used.length + " of " + st.length + " games with stats use it · " + listed + " with players listed · updated " + (FM.at ? tz.format(FM.at) + " Tehran" : "—"), null);
   };
 
   FS.load();
   FS.loadMissing();
+  FS.loadFotmob();
 })();
