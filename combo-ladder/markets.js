@@ -560,7 +560,7 @@
     var now = Date.now(), lim = now + S.win * 3600e3;
     return S.matches.filter(function (m) {
       var t = m.time.getTime();
-      return S.leagues.has(m.league.code) && m.end.getTime() > now && t <= lim;
+      return S.leagues.has(m.league.code) && t > now && t <= lim; /* live games excluded (v31) */
     });
   }
 
