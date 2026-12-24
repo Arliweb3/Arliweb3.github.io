@@ -117,7 +117,7 @@
     var c = t && t.color;
     return el("span", { class: "x-logo x-logo--abbr", "aria-hidden": "true", style: c ? "background:" + c + ";color:" + inkOn(c) : null, text: abbrOf(t, name) });
   }
-  /* The current event's logo first; then ESPN's (t.espnLogo); the name cache only when neither exists. */
+  /* The current event's logo first; then t.espnLogo if an older cache has one; the name cache only when neither exists. */
   CL.logo = function (t, name) {
     if (!t || !t.logo) {
       var url = t && t.espnLogo;
@@ -208,7 +208,7 @@
         is_owner: true, local: true,
         runs: db.runs.slice().sort(function (a, b) { return a.started_at < b.started_at ? 1 : -1; }),
         combos: db.combos.slice().sort(function (a, b) { return a.created_at < b.created_at ? -1 : 1; }),
-        intel: CL.localIntel || null,
+        intel: null,
       };
     },
     load: function () { return Promise.resolve({ outcome: "saved", data: Local.view(Local.read()) }); },
@@ -948,7 +948,7 @@
     CL.data = Local.view(Local.read());
     flash("ladder", "");
     renderAll();
-    loadIntelFile();
+    /* Stats, tables and missing players come from Flashscore files loaded by fsstats.js; intel.json (API-Football/Wikipedia) is no longer used. */
   }
   async function init() {
     if (!(window.Hark && window.Hark.app)) { goLocal(); return; }

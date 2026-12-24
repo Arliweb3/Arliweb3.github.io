@@ -10,8 +10,8 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap"
     />
-    <link rel="stylesheet" href="hark.css?v=8" />
-    <link rel="stylesheet" href="hark-hero.css?v=8" />
+    <link rel="stylesheet" href="hark.css?v=27" />
+    <link rel="stylesheet" href="hark-hero.css?v=27" />
     <style>
       .x-ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; }
       .x-stack { display: grid; gap: 14px; }
@@ -219,7 +219,7 @@
       .seg a:hover { color: var(--x-text) !important; }
       .seg a[aria-current="true"] { background: var(--x-grad) !important; color: #fff !important; }
       .theme-btn { display: none !important; }
-      .hero { background-image: linear-gradient(90deg, rgb(6 10 20 / 0.92) 0%, rgb(6 10 20 / 0.55) 55%, rgb(6 10 20 / 0.25) 100%), linear-gradient(180deg, rgb(6 10 20 / 0) 60%, rgb(6 10 20 / 0.9) 100%), url("hero.jpg?v=26") !important; background-size: cover !important; background-position: center !important; border: 1px solid var(--x-line); border-radius: 28px; box-shadow: 0 30px 80px -30px rgb(139 92 246 / 0.45); }
+      .hero { background-image: linear-gradient(90deg, rgb(6 10 20 / 0.92) 0%, rgb(6 10 20 / 0.55) 55%, rgb(6 10 20 / 0.25) 100%), linear-gradient(180deg, rgb(6 10 20 / 0) 60%, rgb(6 10 20 / 0.9) 100%), url("hero.jpg?v=27") !important; background-size: cover !important; background-position: center !important; border: 1px solid var(--x-line); border-radius: 28px; box-shadow: 0 30px 80px -30px rgb(139 92 246 / 0.45); }
     </style>
   </head>
   <body>
@@ -231,7 +231,7 @@
             <p class="hero__eyebrow">Double-up ladder · Soccer combos on Polymarket</p>
             <h1>Combo Ladder</h1>
             <p class="hero__sub">2 to 4 leg soccer combos at odds near 2.0.</p>
-            <p class="hero__meta" id="hero-meta" style="display:none">Live prices from Polymarket · Team stats: Flashscore exact results, ESPN and Polymarket as backup</p>
+            <p class="hero__meta" id="hero-meta" style="display:none">Live prices from Polymarket · Team stats, tables and missing players: Flashscore</p>
           </div>
           <aside class="callout" aria-label="Next step" style="display:none">
             <p class="callout__head">Next step</p>
@@ -298,16 +298,16 @@
         <section class="section" id="markets" data-nav="Markets">
           <div class="head">
             <h2>Markets</h2>
-            <p class="head__sub">Sorted by confidence.</p>
+            <p class="head__sub">Sorted by confidence · Stats from Flashscore.</p>
           </div>
           <div class="x-panel" style="display:none">
             <h3>Data sources</h3>
-            <div id="sources"><p class="x-msg">Checking Flashscore, Polymarket, ESPN and intel…</p></div>
+            <div id="sources"><p class="x-msg">Checking Flashscore and Polymarket…</p></div>
             <p class="fineprint">Each failed fetch is retried twice (after 1 s and 3 s) before it shows as failed.</p>
           </div>
           <div class="aside" style="display:none">
             <h3>How the stats probability is adjusted</h3>
-            <p class="fineprint">API-Football's home/draw/away percent is blended in at 25% for match winner and double chance. Each player out ("Missing Fixture") costs his team −1.5 pts on its win markets, at most −8; overs lose −0.75 pts per absence across both teams, at most −8. The motivation gap (title race, Europe race within 4 pts of 4th to 6th, relegation fight within 4 pts of the bottom 3, mid-table, cup knockout) moves win markets up to ±3 pts, and under 3 days' rest since the last league game costs −2 pts. Matches are matched to intel by kickoff (±3 hours, or ±6 hours when both team names match) and team names; women's and youth sides never match senior teams.</p>
+            <p class="fineprint">All inputs are from Flashscore. Each player on Flashscore's missing-players list (injured or suspended; "Inactive" not counted) costs his team −1.5 pts on its win markets, at most −8; overs lose −0.75 pts per absence across both teams, at most −8. The motivation gap from the Flashscore table and its zones (title or promotion race, European places, relegation fight, mid-table, cup knockout) moves win markets up to ±3 pts, and under 3 days' rest since the last game in the Flashscore results costs −2 pts. Games Flashscore doesn't cover get no stats and are left out of the tabs and suggestions.</p>
           </div>
           <div class="x-tabs" role="tablist" aria-label="Market type" id="tabs"></div>
           <div id="market-list" role="tabpanel" aria-live="polite"></div>
@@ -328,7 +328,7 @@
               </div>
             </div>
             <div id="bt-out" class="x-stack"></div>
-            <p class="fineprint">Stats probability only (no Polymarket price, no intel nudges). Gap = actual minus predicted; Brier = mean squared error, lower is better. BTTS uses the same Poisson-and-frequency blend as Over 1.5. Each day's combo is the one at odds 1.90 to 2.15 (product of 1/calibrated probability), one leg per match, with the highest product of calibrated probabilities, run once per max-legs setting, both Mixed (at most one leg per market type) and Any types, and for two leg pools: calibrated ≥75% (ML ≥65%) with both teams 6+ prior games, and unfiltered. The live suggestion keeps the ≥75% pool unless the unfiltered pool wins 2+ more days. A band overconfident by more than 5 pts on 50+ predictions shrinks that market's live stats probability toward 50%, for this visit only.</p>
+            <p class="fineprint">Stats probability only (no Polymarket price, no missing-player or motivation nudges). Gap = actual minus predicted; Brier = mean squared error, lower is better. BTTS uses the same Poisson-and-frequency blend as Over 1.5. Each day's combo is the one at odds 1.90 to 2.15 (product of 1/calibrated probability), one leg per match, with the highest product of calibrated probabilities, run once per max-legs setting, both Mixed (at most one leg per market type) and Any types, and for two leg pools: calibrated ≥75% (ML ≥65%) with both teams 6+ prior games, and unfiltered. The live suggestion keeps the ≥75% pool unless the unfiltered pool wins 2+ more days. A band overconfident by more than 5 pts on 50+ predictions shrinks that market's live stats probability toward 50%, for this visit only.</p>
           </div>
         </section>
 
@@ -342,7 +342,7 @@
         </section>
       </main>
       <footer class="foot">
-        <p>Prices from Polymarket. No outcome is guaranteed.</p>
+        <p>Prices from Polymarket · Team stats from Flashscore. No outcome is guaranteed.</p>
         <nav aria-label="Back to sections" data-auto></nav>
         <a class="badge" href="https://hark.com/" target="_blank" rel="noopener"
           ><span class="hark-mark"></span><span>built by hark</span></a
@@ -354,12 +354,10 @@
       <span id="slipbar-text"></span>
       <a href="#builder">Slip</a>
     </div>
-    <script type="application/json" id="intel-file" src="intel.json"></script>
-    <script src="hark.js?v=26"></script>
-    <script src="ladder.js?v=26"></script>
-    <script src="markets.js?v=26"></script>
-    <script src="pmstats.js?v=26"></script>
-    <script src="fsstats.js?v=26"></script>
-    <script src="backtest.js?v=26"></script>
+    <script src="hark.js?v=27"></script>
+    <script src="ladder.js?v=27"></script>
+    <script src="markets.js?v=27"></script>
+    <script src="fsstats.js?v=27"></script>
+    <script src="backtest.js?v=27"></script>
   </body>
 </html>

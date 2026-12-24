@@ -1,4 +1,5 @@
-/* Combo Ladder: exact team stats, H2H and tables from Flashscore results (results.json). Primary stats source; ESPN and Polymarket results are fallbacks.
+/* Combo Ladder: every team stat, form, H2H, table (with Flashscore's own zones), rest day and missing player comes from Flashscore:
+   results.json (fs_results.py) and missing.json (fs_missing.py). No other stats source; a game Flashscore doesn't cover gets no stats.
    Cheap by design: one index per league (built once), each team name resolved once per league (misses cached too),
    each game's stats computed once, and the work done in small time-boxed batches so the main thread never blocks. */
 (function () {
@@ -13,9 +14,10 @@
   function fmtAt() { return FS.at ? tz.format(FS.at) + " Tehran" : "—"; }
   var now = window.performance && performance.now ? function () { return performance.now(); } : Date.now;
 
-  function url() {
+  function url(file) {
     var v = "?v=" + Date.now();
-    return /(^|\.)arliweb3\.github\.io$/i.test(location.hostname) ? "./results.json" + v : "https://arliweb3.github.io/combo-ladder/results.json" + v;
+    file = file || "results.json";
+    return /(^|\.)arliweb3\.github\.io$/i.test(location.hostname) ? "./" + file + v : "https://arliweb3.github.io/combo-ladder/" + file + v;
   }
 
   /* ---------- Normalizing names ---------- */
@@ -41,6 +43,7 @@
     ["FC Universitatea Cluj", "U. Cluj", "Universitatea Cluj"], ["Go Ahead Eagles", "G.A. Eagles"], ["HUS Agadir", "Hassania Agadir"],
     ["RCA Zemamra", "Renaissance Zemamra"], ["Club Brugge", "Club Brugge KV"], ["Rot-Weiss Essen", "RW Essen"],
     ["Olympique Lyonnais", "Lyon"], ["Lille OSC", "Lille"], ["AS Monaco FC", "Monaco"], ["Racing Club de Lens", "Lens"],
+    ["Raja Casablanca", "Raja Club Athletic", "Raja CA"], ["Al Ahly", "El Ahly SC", "Al Ahly SC"], ["MK Dons", "Milton Keynes Dons", "Milton Keynes Dons FC"], ["Al Ittihad", "El Ittihad SC El Iskandary", "Al Ittihad Alexandria", "Ittihad Alexandria"],
   ];
   var aliasOf = new Map();
   ALIASES.forEach(function (g) {
@@ -105,7 +108,7 @@
     }
     games.forEach(function (g, i) { addTeam(g.home); addTeam(g.away); ix.get(g.home).push(i); ix.get(g.away).push(i); });
     var table = Array.isArray(raw.table) && raw.table.length ? raw.table.filter(Array.isArray).map(function (r) {
-      return { rank: Number(r[0]), team: String(r[1]), p: Number(r[2]), w: Number(r[3]), d: Number(r[4]), l: Number(r[5]), gf: Number(r[6]), ga: Number(r[7]), pts: Number(r[8]) };
+      return { rank: Number(r[0]), team: String(r[1]), p: Number(r[2]), w: Number(r[3]), d: Number(r[4]), l: Number(r[5]), gf: Number(r[6]), ga: Number(r[7]), pts: Number(r[8]), zone: r[9] ? String(r[9]) : "" };
     }).filter(function (r) { return r.team && !isNaN(r.pts); }).sort(function (a, b) { return a.rank - b.rank || b.pts - a.pts; }) : null;
     if (table) table.forEach(function (r) { addTeam(r.team); });
     ix.forEach(function (list, t) { var k = key(t); if (k) idx.set(k, (idx.get(k) || []).concat(list)); });
@@ -139,10 +142,10 @@
     nameCache.set(ck, out);
     return out;
   }
-  /* A side's candidate names: Polymarket's market name, event team name and abbreviation, and ESPN's names once known. */
+  /* A side's candidate names: Polymarket's market name, event team name and abbreviation. */
   function candidates(m, side) {
-    var t = m.teams && m.teams[side], e = m.espn && m.espn[side];
-    var list = [m[side], t && t.name, t && t.abbr, e && e.name, e && e.short, e && e.abbr];
+    var t = m.teams && m.teams[side];
+    var list = [m[side], t && t.name, t && t.abbr];
     var seen = {}, out = [];
     list.forEach(function (n) { n = n ? String(n) : ""; var k = key(n); if (k && !seen[k]) { seen[k] = 1; out.push(n); } });
     return out;
@@ -260,6 +263,7 @@
         var nk = namesKey(m);
         var r = m._fs && m._fs.key === nk ? m._fs : compute(m, nk);
         if (put(m, r)) changed = true;
+        else if (m.statsState === "loading" || m.statsState == null) { m.statsState = "none"; changed = true; }
       }
       if (changed) K.soon();
       if (queue.length) idle(step);
@@ -272,45 +276,29 @@
     if (m.stats && m.stats.src === "fs") return true;
     if (FS.state !== "ok") return false;
     var nk = namesKey(m);
-    if (m._fs && m._fs.key === nk) return put(m, m._fs);
+    if (m._fs && m._fs.key === nk) { if (put(m, m._fs)) return true; m.statsState = "none"; return false; }
     if (spent > 8) { enqueue(m); return false; }
     var t0 = now();
     var r = compute(m, nk);
     charge(now() - t0);
-    return put(m, r);
+    if (put(m, r)) return true;
+    m.statsState = "none";
+    return false;
   };
   /* True while queued matches are still waiting for their Flashscore stats. */
   FS.busy = function () { return draining || queue.length > 0; };
   FS.is = function (m) { return !!(m && m.stats && m.stats.src === "fs"); };
 
-  /* ---------- Standings: Flashscore table, zones from Wikipedia when intel has that league, otherwise approximate by rank. ---------- */
-  function wikiRows(code) { var I = CL.data && CL.data.intel, T = I && I.tables; var t = T && T[code]; return t && Array.isArray(t.rows) && t.rows.length ? t.rows : null; }
+  /* ---------- Standings: Flashscore table with Flashscore's own zone legend; approximate zones by rank only when a table has none. ---------- */
   function leagueTable(code, L) {
-    var wk = wikiRows(code);
-    if (L.tableFor === wk && L.tRows) return L.tRows;
-    var n = L.table.length;
-    var wkByKey = new Map();
-    if (wk) wk.forEach(function (w) { var k = key(w.team); if (k && !wkByKey.has(k)) wkByKey.set(k, w); });
+    if (L.tRows) return L.tRows;
+    var n = L.table.length, hasZones = L.table.some(function (r) { return !!r.zone; });
     var rows = L.table.map(function (r) {
-      var zone = "";
-      if (wk) {
-        var k = key(r.team), hit = wkByKey.get(k);
-        if (!hit) (aliasOf.get(k) || []).some(function (a) { hit = wkByKey.get(a); return !!hit; });
-        if (!hit) {
-          var best = null, bs = 0, A = k.split(" ").filter(Boolean);
-          wk.forEach(function (w) {
-            var B = key(w.team).split(" ").filter(Boolean);
-            var s = allFit(A, B) || allFit(B, A) ? 0.85 : fuzzy(k, key(w.team));
-            if (s > bs) { bs = s; best = w; }
-          });
-          hit = bs >= 0.6 ? best : null;
-        }
-        zone = hit ? hit.zone || "" : "";
-      } else if (r.rank <= 2) zone = "title/promotion (approx.)";
-      else if (r.rank > n - 3) zone = "relegation (approx.)";
+      var zone = r.zone || "";
+      if (!hasZones) zone = r.rank <= 2 ? "title/promotion (approx.)" : r.rank > n - 3 ? "relegation (approx.)" : "";
       return { rank: r.rank, team: r.team, p: r.p, pts: r.pts, gf: r.gf, ga: r.ga, zone: zone };
     });
-    L.tableFor = wk; L.tRows = rows; L.tApprox = !wk;
+    L.tRows = rows; L.tApprox = !hasZones;
     return rows;
   }
   FS.tableFor = function (m) {
@@ -323,7 +311,7 @@
     if (hit && hit.rows === rows && hit.fsr === r) return hit;
     function find(team) { return team ? rows.find(function (x) { return x.team === team; }) || null : null; }
     var out = { rows: rows, home: find(r && r.home), away: find(r && r.away), fs: true, approx: L.tApprox, fsr: r,
-      stamp: "Table: Flashscore · updated " + fmtAt() + (L.tApprox ? " · zones approx." : " · zones from Wikipedia") };
+      stamp: "Table: Flashscore · updated " + fmtAt() + (L.tApprox ? " · zones approx." : "") };
     tableCache.set(m.slug, out);
     return out;
   };
@@ -372,9 +360,11 @@
       FS.state = "ok";
       applyAll();
     }).catch(function (e) {
-      /* A 404 means the file isn't published yet: not a failure, stats fall back to ESPN and Polymarket. */
+      /* Without results.json there are no stats: every game shows prices only and none reaches the tabs. */
       FS.state = e && e.status === 404 ? "missing" : "err";
-      FS.err = "results.json: " + (e && e.status === 404 ? "not published yet (HTTP 404) · using ESPN and Polymarket results" : e instanceof SyntaxError ? "not valid JSON" : CL.errText(e));
+      FS.err = "results.json: " + (e && e.status === 404 ? "not published yet (HTTP 404) · no stats" : e instanceof SyntaxError ? "not valid JSON" : CL.errText(e));
+      var S = CL.state;
+      if (S && S.matches) S.matches.forEach(function (m) { if (!m.stats && (m.statsState === "loading" || m.statsState == null)) m.statsState = "none"; });
       K.soon();
     });
     return FS._p;
@@ -404,5 +394,67 @@
     return li;
   };
 
+  /* ---------- Missing players: missing.json (fs_missing.py), Flashscore's match-page list per upcoming game. ---------- */
+  var MP = { state: "idle", err: "", data: null, at: null, byLeague: {} };
+  FS.mp = MP;
+  var SUSP_RE = /red card|yellow card|suspen/i, INACTIVE_RE = /inactive/i;
+  function mpList(arr) {
+    return (Array.isArray(arr) ? arr : []).filter(Array.isArray).map(function (x) {
+      var reason = String(x[1] || "");
+      return { player: String(x[0] || "?"), reason: reason, importance: x[2] == null ? null : Number(x[2]), susp: SUSP_RE.test(reason), inactive: INACTIVE_RE.test(reason) };
+    });
+  }
+  /* The game's list, matched on the same Flashscore team names the stats use, kickoff within 36 h; null when Flashscore has no answer for it. */
+  FS.missingFor = function (m) {
+    if (MP.state !== "ok" || !FS.is(m)) return null;
+    var r = m._fs;
+    if (!r || !r.home || !r.away) return null;
+    if (m._mpKey === MP.at + "|" + r.key) return m._mp;
+    var list = MP.byLeague[m.league.code] || [], t = m.time.getTime() / 1000, hit = null;
+    list.forEach(function (g) {
+      if (Math.abs(g.ts - t) > 36 * 3600) return;
+      if (g.home === r.home && g.away === r.away) hit = { g: g, flip: false };
+      else if (!hit && g.home === r.away && g.away === r.home) hit = { g: g, flip: true };
+    });
+    var out = null;
+    if (hit && hit.g.ok) {
+      var mi = hit.g.missing || {};
+      var h = mpList(mi.home), a = mpList(mi.away);
+      out = { home: hit.flip ? a : h, away: hit.flip ? h : a, at: MP.at, id: hit.g.id };
+    }
+    m._mpKey = MP.at + "|" + r.key; m._mp = out;
+    return out;
+  };
+  FS.loadMissing = function () {
+    if (MP.state === "loading" || MP.state === "ok") return MP._p;
+    MP.state = "loading"; MP.err = "";
+    MP._p = K.getJSON(url("missing.json"), false).then(function (j) {
+      if (!j || !Array.isArray(j.games)) throw new Error("missing.json: unexpected shape");
+      MP.data = j; MP.at = K.parseDate(j.updatedAt); MP.byLeague = {};
+      j.games.forEach(function (g) {
+        if (!g || !g.code || !g.home || !g.away) return;
+        (MP.byLeague[g.code] = MP.byLeague[g.code] || []).push({ id: g.id, ts: Number(g.ts), home: String(g.home), away: String(g.away), ok: !!g.ok, missing: g.missing });
+      });
+      MP.state = "ok";
+      K.soon();
+    }).catch(function (e) {
+      /* No file means no injury adjustments; stats still work. */
+      MP.state = e && e.status === 404 ? "missing" : "err";
+      MP.err = "missing.json: " + (e && e.status === 404 ? "not published yet (HTTP 404) · no injury adjustments" : e instanceof SyntaxError ? "not valid JSON" : CL.errText(e));
+      K.soon();
+    });
+    return MP._p;
+  };
+  FS.missingRow = function (vis, srcRow) {
+    var name = "Flashscore missing players";
+    var retry = MP.state === "err" || MP.state === "missing" ? function () { FS.loadMissing(); K.soon(); } : null;
+    if (MP.state === "loading" || MP.state === "idle") return srcRow(name, "loading", "Fetching missing.json…", null);
+    if (MP.state !== "ok") return srcRow(name, MP.state === "err" ? "err" : "none", MP.err, retry);
+    var st = vis.filter(FS.is), hit = st.filter(function (m) { return FS.missingFor(m); });
+    var listed = hit.filter(function (m) { var x = FS.missingFor(m); return x.home.length || x.away.length; }).length;
+    return srcRow(name, hit.length ? "ok" : "none", MP.data.games.length + " upcoming games · " + hit.length + " of " + st.length + " games with stats matched · " + listed + " with players listed · updated " + (MP.at ? tz.format(MP.at) + " Tehran" : "—"), null);
+  };
+
   FS.load();
+  FS.loadMissing();
 })();
