@@ -773,7 +773,9 @@
   function renderList() {
     var box = document.getElementById("market-list");
     if (!box) return;
-    renderSources();
+    /* The stamp counts games with Flashscore stats, which arrive after the prices: refresh it with every list render. */
+    renderStamp();
+    if (S.loading || S.error) renderSources();
     box.textContent = "";
     if (S.loading && !S.matches.length) { box.append(el("p", { class: "x-msg", text: "Loading matches…" })); return; }
     if (S.error && !S.matches.length) { box.append(el("p", { class: "x-msg x-msg--err", text: S.error })); return; }
