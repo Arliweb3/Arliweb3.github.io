@@ -262,11 +262,10 @@
                 <button type="button" class="x-btn" id="refresh">Refresh prices</button>
               </div>
               <div class="x-row" role="group" aria-label="Time window">
-                <span class="x-label">Kickoff within</span>
-                <button type="button" class="x-toggle" data-win="6" aria-pressed="false">6 hours</button>
-                <button type="button" class="x-toggle" data-win="12" aria-pressed="false">12 hours</button>
-                <button type="button" class="x-toggle" data-win="24" aria-pressed="false">24 hours</button>
-                <button type="button" class="x-toggle" data-win="48" aria-pressed="true">48 hours</button>
+                <span class="x-label">Kickoff</span>
+                <button type="button" class="x-toggle" data-win="today" aria-pressed="false">Today</button>
+                <button type="button" class="x-toggle" data-win="tomorrow" aria-pressed="false">Tomorrow</button>
+                <button type="button" class="x-toggle" data-win="both" aria-pressed="true">Both</button>
               </div>
               <details class="x-details">
                 <summary>Leagues <span class="pill" id="league-count">46 of 46</span></summary>
@@ -357,7 +356,7 @@
     <script src="hark.js?v=32"></script>
     <script src="ladder.js?v=33"></script>
     <script src="clmodel.js?v=32"></script>
-    <script src="markets.js?v=32"></script>
+    <script src="markets.js?v=34"></script>
     <script src="fsstats.js?v=32"></script>
     <script src="backtest.js?v=32"></script>
   </body>

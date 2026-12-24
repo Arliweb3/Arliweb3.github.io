@@ -36,7 +36,7 @@
   ];
 
   var S = {
-    matches: [], loading: false, error: "", stamp: null, win: 48,
+    matches: [], loading: false, error: "", stamp: null, win: "both",
     leagues: new Set(LEAGUES.map(function (l) { return l.code; })),
     tab: "goals", suggestTypes: new Set(["fh05", "o15", "dc", "ml", "spread"]), maxLegs: 2, maxLegsSet: false, mixed: true, mixedSet: false,
     shown: 15,
@@ -591,11 +591,20 @@
     CL.renderSlip();
   }
 
+  var dayFmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit" });
   function visible() {
-    var now = Date.now(), lim = now + S.win * 3600e3;
+    /* v34: window is a Tehran calendar day: today, tomorrow or both. */
+    var now = Date.now();
+    var dk = function (t) { return dayFmt.format(new Date(t)); };
+    var today = dk(now), tomorrow = dk(now + 86400e3);
+    if (dk(now + 86400e3) === today) tomorrow = dk(now + 2 * 86400e3);
     return S.matches.filter(function (m) {
       var t = m.time.getTime();
-      return S.leagues.has(m.league.code) && t > now && t <= lim; /* live games excluded (v31) */
+      if (!(S.leagues.has(m.league.code) && t > now)) return false; /* live games excluded (v31) */
+      var d = dk(t);
+      if (S.win === "today") return d === today;
+      if (S.win === "tomorrow") return d === tomorrow;
+      return d === today || d === tomorrow;
     });
   }
 
@@ -719,7 +728,7 @@
     n.className = "x-msg";
     var nv = visible().length;
     var ns = visible().filter(function (m) { return m.stats; }).length;
-    n.textContent = S.stamp ? "Prices as of " + sFmt.format(S.stamp) + " Tehran · " + nv + (nv === 1 ? " match" : " matches") + " in the selected window · " + ns + " with Flashscore stats" : "";
+    n.textContent = S.stamp ? "Prices as of " + sFmt.format(S.stamp) + " Tehran · " + nv + (nv === 1 ? " match" : " matches") + " in the selected days · " + ns + " with Flashscore stats" : "";
     renderSources();
   }
 
@@ -1177,7 +1186,7 @@
     document.getElementById("league-none").addEventListener("click", function () { S.leagues.clear(); renderLeagues(); filtersChanged(); });
     document.querySelectorAll("[data-win]").forEach(function (b) {
       b.addEventListener("click", function () {
-        S.win = Number(b.getAttribute("data-win"));
+        S.win = b.getAttribute("data-win");
         document.querySelectorAll("[data-win]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
         filtersChanged();
       });
