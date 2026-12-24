@@ -296,23 +296,23 @@
   function fmtLine(l) { return (l > 0 ? "+" : "") + l; }
   function legsOf(m, type) {
     var out = [], ml = m.ml, mo = m.more, code = m.league.code;
-    function leg(key, pick, price, sp, side, api) {
+    function leg(key, pick, price, sp, side, api, sp31) {
       if (!priceOK(price)) return;
-      out.push({ key: m.slug + ":" + key, slug: m.slug, code: code, match: m.title, teams: m.teams, league: m.league.name, type: type, pick: pick, price: price, statP: sp == null ? null : sp, side: side || null, api: api || null });
+      out.push({ key: m.slug + ":" + key, slug: m.slug, code: code, match: m.title, teams: m.teams, league: m.league.name, type: type, pick: pick, price: price, statP: sp == null ? null : sp, statP31: sp31 == null ? (sp == null ? null : sp) : sp31, side: side || null, api: api || null });
     }
-    var P = m.stats && m.stats.p;
+    var P = m.stats && m.stats.p, V = P && P.v31;
     if (type === "ml") {
-      if (ml.home) leg("ml-h", m.home + " to win", ml.home.yes, P && P.home, "home", ["home"]);
-      if (ml.away) leg("ml-a", m.away + " to win", ml.away.yes, P && P.away, "away", ["away"]);
+      if (ml.home) leg("ml-h", m.home + " to win", ml.home.yes, P && P.home, "home", ["home"], V && V.home);
+      if (ml.away) leg("ml-a", m.away + " to win", ml.away.yes, P && P.away, "away", ["away"], V && V.away);
     } else if (type === "dc") {
-      if (ml.away) leg("dc-1x", "1X: " + m.home + " or draw", ml.away.no, P && 1 - P.away, "home", ["home", "draw"]);
-      if (ml.home) leg("dc-x2", "X2: " + m.away + " or draw", ml.home.no, P && 1 - P.home, "away", ["away", "draw"]);
-      if (ml.draw) leg("dc-12", "12: " + m.home + " or " + m.away, ml.draw.no, P && 1 - P.draw, null, ["home", "away"]);
+      if (ml.away) leg("dc-1x", "1X: " + m.home + " or draw", ml.away.no, P && 1 - P.away, "home", ["home", "draw"], V && 1 - V.away);
+      if (ml.home) leg("dc-x2", "X2: " + m.away + " or draw", ml.home.no, P && 1 - P.home, "away", ["away", "draw"], V && 1 - V.home);
+      if (ml.draw) leg("dc-12", "12: " + m.home + " or " + m.away, ml.draw.no, P && 1 - P.draw, null, ["home", "away"], V && 1 - V.draw);
     } else if (mo) {
-      if (type === "fh05" && mo.fh05 != null) leg("fh05", "1H Over 0.5", mo.fh05, P && P.fh05, "goals");
-      if (type === "o15" && mo.o15 != null) leg("o15", "Over 1.5 goals", mo.o15, P && P.o15, "goals");
+      if (type === "fh05" && mo.fh05 != null) leg("fh05", "1H Over 0.5", mo.fh05, P && P.fh05, "goals", null, V && V.fh05);
+      if (type === "o15" && mo.o15 != null) leg("o15", "Over 1.5 goals", mo.o15, P && P.o15, "goals", null, V && V.o15);
       if (type === "spread") mo.spreads.forEach(function (s) {
-        leg("sp-" + s.side + "-" + s.line, (s.side === "home" ? m.home : m.away) + " " + fmtLine(s.line), s.price, P && P.spread(s.side, s.line), s.side);
+        leg("sp-" + s.side + "-" + s.line, (s.side === "home" ? m.home : m.away) + " " + fmtLine(s.line), s.price, P && P.spread(s.side, s.line), s.side, null, V && V.spread(s.side, s.line));
       });
     }
     out.forEach(function (l) { adjustLeg(m, l); });
@@ -449,6 +449,32 @@
     return g ? (m.time - g.date) / 86400e3 : null;
   }
 
+  /* ---------- Sharp price for one leg from odds.json (fair 1X2 + over 2.5); goals lines and spreads from a Poisson fit. ---------- */
+  var SHARP_W = 0.75;
+  function sharpLam(g) {
+    if (g._lam !== undefined) return g._lam;
+    if (!(g.o25 > 0)) return (g._lam = null);
+    var best = null;
+    function st(lh, la) { var h = 0, a = 0, o = 0; for (var i = 0; i <= 10; i++) for (var j = 0; j <= 10; j++) { var q = pois(lh, i) * pois(la, j); if (i > j) h += q; else if (j > i) a += q; if (i + j >= 3) o += q; } return (h - g.h) * (h - g.h) + (a - g.a) * (a - g.a) + (o - g.o25) * (o - g.o25); }
+    for (var lh = 0.2; lh <= 4; lh += 0.1) for (var la = 0.1; la <= 3.5; la += 0.1) { var e = st(lh, la); if (!best || e < best[0]) best = [e, lh, la]; }
+    var b0 = best;
+    for (var lh2 = b0[1] - 0.1; lh2 <= b0[1] + 0.1; lh2 += 0.02) for (var la2 = b0[2] - 0.1; la2 <= b0[2] + 0.1; la2 += 0.02) { if (lh2 <= 0 || la2 <= 0) continue; var e2 = st(lh2, la2); if (e2 < best[0]) best = [e2, lh2, la2]; }
+    return (g._lam = { lh: best[1], la: best[2] });
+  }
+  function sharpOf(m, l) {
+    var g = CL.fs && CL.fs.oddsFor ? CL.fs.oddsFor(m) : null;
+    if (!g) return null;
+    var k = l.key.slice(m.slug.length + 1);
+    if (k === "ml-h") return g.h; if (k === "ml-a") return g.a;
+    if (k === "dc-1x") return 1 - g.a; if (k === "dc-x2") return 1 - g.h; if (k === "dc-12") return 1 - g.d;
+    var L = sharpLam(g);
+    if (!L) return null;
+    if (k === "o15") return 1 - pois(L.lh + L.la, 0) - pois(L.lh + L.la, 1);
+    if (k === "fh05") return 1 - Math.exp(-(L.lh + L.la) * 0.44);
+    var sm = /^sp-(home|away)-(-?[0-9.]+)$/.exec(k);
+    if (sm) { var side = sm[1], line = +sm[2], s = 0; for (var i = 0; i <= 10; i++) for (var j = 0; j <= 10; j++) { var mg = side === "home" ? i - j : j - i; if (mg + line > 0) s += pois(L.lh, i) * pois(L.la, j); } return s; }
+    return null;
+  }
   function fmtPts(x) { return (x >= 0 ? "+" : "−") + (Math.round(Math.abs(x) * 10) / 10) + " pts"; }
   /* Small, bounded nudges to the stats probability; each one is listed in l.why. */
   function adjustLeg(m, l) {
@@ -475,18 +501,27 @@
       var lb = luAbsent(m, "home", L, M).length + luAbsent(m, "away", L, M).length;
       if (lb) { var d4 = -Math.min(LU_OVER_MAX, LU_OVER * lb); pts += d4; why.push("confirmed XIs: " + lb + " regular starter" + (lb === 1 ? "" : "s") + " out across both teams " + fmtPts(d4) + " (untested size)"); }
     }
+    var p31 = l.statP31 != null ? Math.max(0.02, Math.min(0.98, l.statP31 + pts / 100)) : null;
     p = Math.max(0.02, Math.min(0.98, p + pts / 100));
     l.adjP = p;
     l.why = why;
     l.hasMissing = !!M;
     /* Confidence = the tab's tested blend of the adjusted stats probability with the live price (MODEL.md). */
     var wm = l.statP == null ? 0 : BLEND_W[l.type] != null ? BLEND_W[l.type] : 0.5;
-    l.conf = wm * p + (1 - wm) * l.price;
+    /* Tabs: price = 25% Polymarket + 75% the sharp/consensus price where odds.json has the game (tested on Betfair vs bookmaker
+       averages, MODEL.md); otherwise Polymarket alone. Payout and odds always use the Polymarket price. */
+    var sh = sharpOf(m, l);
+    l.sharp = sh;
+    l.fair = sh == null ? l.price : SHARP_W * sh + (1 - SHARP_W) * l.price;
+    l.conf = wm * p + (1 - wm) * l.fair;
     l.edge = l.statP == null ? null : p - l.price;
+    /* Suggest: v31 numbers and the Polymarket price, exactly as v31. */
+    l.conf31 = l.statP31 == null ? l.conf : wm * p31 + (1 - wm) * l.price;
+    l.edge31 = l.statP31 == null ? l.edge : p31 - l.price;
   }
   function whyText(l) {
     var base = l.statP != null ? "stats " + pct(l.statP) : "price " + pct(l.price);
-    var bw = l.statP != null && BLEND_W[l.type] != null ? " · confidence " + pct(l.conf) + " = " + Math.round(BLEND_W[l.type] * 100) + "% stats + " + Math.round((1 - BLEND_W[l.type]) * 100) + "% price" : "";
+    var bw = l.statP != null && BLEND_W[l.type] != null ? " · confidence " + pct(l.conf) + " = " + Math.round(BLEND_W[l.type] * 100) + "% stats + " + Math.round((1 - BLEND_W[l.type]) * 100) + "% price" + (l.sharp != null ? " (price " + pct(l.fair) + " = 75% sharp " + pct(l.sharp) + " + 25% Polymarket)" : "") : "";
     if (l.calib) base += " (calibrated ×" + l.calib.f.toFixed(2) + " from " + pct(l.calib.raw) + ", backtest)";
     if (!l.why || !l.why.length) return "Why: " + base + ", no adjustments" + (l.hasMissing ? "" : " · no missing-players list") + bw;
     return "Why: " + base + " → " + pct(l.adjP) + " · " + l.why.join(" · ") + bw;
@@ -521,7 +556,7 @@
     if (!realStats(m) || l.statP == null || l.edge == null) return false;
     if (l.type === "fh05" && m.stats.p.fhSource !== "data") return false;
     if (min === 0) return true;
-    if (min != null) return l.conf >= min - 1e-9;
+    if (min != null) return l.conf31 >= min - 1e-9;  /* Suggest pool: v31 confidence */
     var t = TAB_T[l.type];
     if (l.conf < t - 1e-9) return false;
     return !AGREE[l.type] || (l.adjP >= t - 1e-9 && l.price >= t - 1e-9);
@@ -614,6 +649,20 @@
     fh: { xi: 0, k: 12, kFh: 12, rho: 0 },
   };
   var SP_OLD = 0.25;
+  /* v32 (MODEL.md, eval2/): the same ratings fitted on hist.json — whole current season + previous season (time decay,
+     no season cut-off) and FotMob xG blended into the goals where present. Chosen per market on a 2025-07..2026-02 tune
+     window, checked on 2026-03..2026-12 (16k matches). Used for the stats probability and the tabs; Suggest keeps v31 (below). */
+  var FIT32 = {
+    goals: { xi: 0.002, k: 48, kFh: 48, rho: -0.05, rhoFh: 0, ps: 1, maxBack: 1, wx: 0.7 },  /* O1.5 and 1H O0.5 */
+    mldc: { xi: 0.003, k: 4, kFh: 4, rho: -0.05, ps: 1, maxBack: 1, wx: 0.4 },
+    sp: { xi: 0.002, k: 8, kFh: 8, rho: 0, ps: 1, maxBack: 1, wx: 0.4 },
+  };
+  CL.fitAll32 = function (games, T) {
+    var M = window.CLModel, out = {};
+    if (!M) return null;
+    Object.keys(FIT32).forEach(function (k) { out[k] = M.fitLeague(games, T, Object.assign({}, M.DEF, FIT32[k])); });
+    return out;
+  };
   /* games: [{t, home, away, hf, af, hh, ah}] finished before T. */
   CL.fitAll = function (games, T) {
     var M = window.CLModel, out = {};
@@ -633,6 +682,15 @@
     if (b) { P.home = b.home; P.draw = b.draw; P.away = b.away; P.lh = b.lh; P.la = b.la; P.model = "v29"; }
     if (c) { var old = P.spread; P.spread = function (side, line) { return SP_OLD * old(side, line) + (1 - SP_OLD) * c.spread(side, line); }; }
     if (f && f.fh05 != null) { P.fh05 = f.fh05; P.fhSource = "data"; } else P.fh05 = P.fhEst;
+    /* v31 numbers stay on P.v31: the Suggest combo search keeps using them (v32 did not improve combos, MODEL.md). */
+    P.v31 = { home: P.home, draw: P.draw, away: P.away, o15: P.o15, fh05: P.fhSource === "data" ? P.fh05 : null, spread: P.spread };
+    var h32 = !m._fits && CL.fs && CL.fs.histFitsFor && m.league ? CL.fs.histFitsFor(m.league.code) : null;
+    if (h32 && M) {
+      var g2 = M.predict(h32.goals, names[0], names[1]), b2 = M.predict(h32.mldc, names[0], names[1]), c2 = M.predict(h32.sp, names[0], names[1]);
+      if (g2) { P.o15 = g2.o15; if (g2.fh05 != null && P.fhSource === "data") P.fh05 = g2.fh05; }
+      if (b2) { P.home = b2.home; P.draw = b2.draw; P.away = b2.away; P.lh = b2.lh; P.la = b2.la; P.model = "v32"; }
+      if (c2) P.spread = c2.spread;
+    }
     return P;
   }
 
@@ -692,6 +750,8 @@
       : !S.stamp ? "Waiting…"
       : S.matches.length + (S.matches.length === 1 ? " game" : " games") + " (" + vis.length + " in this window)" + (moreErr ? " · goals and spread markets failed for " + moreErr + ": " + (S.moreErr || "error") : "");
     rows.push(srcRow("Polymarket", pmState, pmText, loadEvents));
+    if (CL.fs && CL.fs.histRow) rows.push(CL.fs.histRow(vis, srcRow));
+    if (CL.fs && CL.fs.oddsRow) rows.push(CL.fs.oddsRow(vis, srcRow));
     if (CL.fs && CL.fs.missingRow) rows.push(CL.fs.missingRow(vis, srcRow));
     if (CL.fs && CL.fs.fotmobRow) rows.push(CL.fs.fotmobRow(vis, srcRow));
     box.textContent = "";
@@ -1041,9 +1101,9 @@
     vis.forEach(function (m) {
       var legs = (poolLegs[m.slug] || []).slice();
       /* An edge past ±20 points usually means a stale price on a thin market. */
-      legs = legs.filter(function (l) { return l.price >= 0.6 && l.price <= 0.95 && (l.edge == null || (l.edge > -0.08 && l.edge < 0.2)); });
+      legs = legs.filter(function (l) { return l.price >= 0.6 && l.price <= 0.95 && (l.edge31 == null || (l.edge31 > -0.08 && l.edge31 < 0.2)); });
       legs.forEach(function (l) {
-        l.score = l.conf + (l.edge == null ? -0.03 : Math.max(-0.05, Math.min(0.1, l.edge)) * 0.6) + 0.04 * Math.log(1 + m.volume) / Math.log(1 + maxVol);
+        l.score = l.conf31 + (l.edge31 == null ? -0.03 : Math.max(-0.05, Math.min(0.1, l.edge31)) * 0.6) + 0.04 * Math.log(1 + m.volume) / Math.log(1 + maxVol);
       });
       legs.sort(function (a, b) { return b.score - a.score; });
       if (legs.length) byMatch[m.slug] = legs;
@@ -1051,7 +1111,7 @@
     /* One leg per match; each leg's odds come from its price, its value from its confidence (the tab's tested stats/price blend). */
     var groups = [];
     Object.keys(byMatch).forEach(function (k) {
-      var g = byMatch[k].filter(function (l) { return l.statP != null && l.conf > 0; }).map(function (l) { return { cost: -Math.log(l.price), val: Math.log(l.conf), l: l, t: CL.TYPE_GROUPS.indexOf(l.type) }; });
+      var g = byMatch[k].filter(function (l) { return l.statP != null && l.conf31 > 0; }).map(function (l) { return { cost: -Math.log(l.price), val: Math.log(l.conf31), l: l, t: CL.TYPE_GROUPS.indexOf(l.type) }; });
       if (g.length) groups.push(g);
     });
     var mixed = S.mixed, cap = mixed ? CL.MIXED_MAX : CL.ANY_LEGS;
@@ -1085,7 +1145,7 @@
       var odds = 1 / p.prod;
       var ul = el("ul");
       p.legs.forEach(function (l) {
-        ul.append(el("li", null, el("span", { class: "x-legline" }, CL.pickNode(l), CL.matchNode(l.match, l.teams)), el("small", { class: "x-statline", style: "display:block" }, l.league + " · " + CL.TYPES[l.type] + " · price " + l.price.toFixed(2) + " · confidence " + pct(l.conf) + " · edge " + signed(l.edge)), el("small", { class: "x-why", style: "display:block", text: whyText(l) })));
+        ul.append(el("li", null, el("span", { class: "x-legline" }, CL.pickNode(l), CL.matchNode(l.match, l.teams)), el("small", { class: "x-statline", style: "display:block" }, l.league + " · " + CL.TYPES[l.type] + " · price " + l.price.toFixed(2) + " · combo confidence " + pct(l.conf31) + " (v31 model) · edge " + signed(l.edge31)), el("small", { class: "x-why", style: "display:block", text: whyText(l) })));
       });
       var use = el("button", { type: "button", class: "x-cta", text: "Use" });
       use.addEventListener("click", function () { CL.setSlip(p.legs.map(function (l) { return Object.assign({}, l); })); document.getElementById("slip").scrollIntoView({ behavior: "smooth", block: "start" }); });

@@ -282,6 +282,24 @@
     return L.fits;
   };
 
+  /* v32 model: fits on hist.json (two seasons, xG where FotMob has it), once per league per load; null without hist.json. */
+  var histFits = {};
+  FS.histFitsFor = function (code) {
+    if (!FS.hist || !CL.fitAll32) return null;
+    if (histFits[code] !== undefined) return histFits[code];
+    var H = FS.hist.leagues[code];
+    if (!H || !Array.isArray(H.m) || !Array.isArray(H.teams)) return (histFits[code] = null);
+    var gs = [];
+    H.m.forEach(function (r) {
+      if (!r || r[1] === r[2]) return;
+      var g = { t: r[0] * 1000, home: H.teams[r[1]], away: H.teams[r[2]], hf: r[3], af: r[4], hh: r[5], ah: r[6], sn: r[7] };
+      if (g.hh == null || g.ah == null) g.hh = g.ah = null;
+      if (r.length > 9 && r[8] != null && r[9] != null) { g.hx = r[8]; g.ax = r[9]; }
+      gs.push(g);
+    });
+    return (histFits[code] = CL.fitAll32(gs, Date.now()));
+  };
+
   /* Put Flashscore stats on a match; true when it now has them. Cheap when cached; queued when this task has used its budget. */
   FS.apply = function (m) {
     if (m.stats && m.stats.src === "fs") return true;
@@ -362,7 +380,14 @@
   FS.load = function () {
     if (FS.state === "loading" || FS.state === "ok") return FS._p;
     FS.state = "loading"; FS.err = "";
-    FS._p = K.getJSON(url(), false).then(function (j) {
+    /* v32: hist.json (fs_history.py live: whole current + previous season, with FotMob xG) feeds the rating model;
+       optional, the page falls back to the v31 fits on results.json without it. */
+    var histP = K.getJSON(url("hist.json"), false).then(function (h) {
+      if (!h || !h.leagues) throw new Error("unexpected shape");
+      FS.hist = h; FS.histAt = K.parseDate(h.updatedAt); FS.histErr = "";
+    }).catch(function (e) { FS.hist = null; FS.histErr = "hist.json: " + (e && e.status === 404 ? "not published (HTTP 404)" : e instanceof SyntaxError ? "not valid JSON" : CL.errText(e)); });
+    FS._p = Promise.all([K.getJSON(url(), false), histP]).then(function (both) {
+      var j = both[0];
       if (!j || typeof j !== "object" || !j.leagues || typeof j.leagues !== "object") throw new Error("results.json: unexpected shape");
       FS.data = j; FS.at = K.parseDate(j.updatedAt);
       leagueCache = {}; nameCache.clear(); statsCache.clear(); tableCache.clear();
@@ -529,7 +554,59 @@
     return srcRow(name, used.length ? "ok" : "none", "Only where Flashscore lists nobody · " + FM.data.games.length + " games in file · " + used.length + " of " + st.length + " games with stats use it · " + listed + " with players listed · updated " + (FM.at ? tz.format(FM.at) + " Tehran" : "—"), null);
   };
 
+  /* ---------- Sharp / consensus price: odds.json (odds_fetch.py, The Odds API: Pinnacle de-vigged, else median of books).
+     Optional: without it every leg uses the Polymarket price alone. ---------- */
+  var OD = { state: "idle", err: "", data: null, at: null, byLeague: {} };
+  FS.odds = OD;
+  FS.loadOdds = function () {
+    if (OD.state === "loading" || OD.state === "ok") return OD._p;
+    OD.state = "loading"; OD.err = "";
+    OD._p = K.getJSON(url("odds.json"), false).then(function (j) {
+      if (!j || !Array.isArray(j.games)) throw new Error("odds.json: unexpected shape");
+      OD.data = j; OD.at = K.parseDate(j.updatedAt); OD.byLeague = {};
+      j.games.forEach(function (g) {
+        if (!g || !g.code || !g.home || !g.away || !(g.h > 0) || !(g.a > 0) || !(g.d > 0)) return;
+        (OD.byLeague[g.code] = OD.byLeague[g.code] || []).push(g);
+      });
+      OD.state = "ok"; K.soon();
+    }).catch(function (e) {
+      OD.state = e && e.status === 404 ? "missing" : "err";
+      OD.err = "odds.json: " + (e && e.status === 404 ? "not published (HTTP 404) · Polymarket prices only" : e instanceof SyntaxError ? "not valid JSON" : CL.errText(e));
+      K.soon();
+    });
+    return OD._p;
+  };
+  /* The odds.json game for a Polymarket match: same league, kickoff within 3 h, both names similar. Cached per match. */
+  FS.oddsFor = function (m) {
+    if (OD.state !== "ok" || !m || !m.league) return null;
+    if (m._od !== undefined && m._odAt === OD.at) return m._od;
+    var best = null, bs = 0, t = m.time ? m.time.getTime() : 0;
+    (OD.byLeague[m.league.code] || []).forEach(function (g) {
+      if (Math.abs(g.ts * 1000 - t) > 3 * 3600e3) return;
+      var s1 = sim(m.home, g.home), s2 = sim(m.away, g.away);
+      if (s1 < 0.5 || s2 < 0.5) return;
+      if (s1 + s2 > bs) { bs = s1 + s2; best = g; }
+    });
+    m._od = best; m._odAt = OD.at;
+    return best;
+  };
+  FS.oddsRow = function (vis, srcRow) {
+    var name = "Sharp price (The Odds API)";
+    if (OD.state === "loading" || OD.state === "idle") return srcRow(name, "loading", "Fetching odds.json…", null);
+    if (OD.state !== "ok") return srcRow(name, "none", OD.err, null);
+    var hit = vis.filter(function (m) { return FS.oddsFor(m); }).length;
+    return srcRow(name, hit ? "ok" : "none", OD.data.games.length + " games in file · " + hit + " of " + vis.length + " games in this window matched · tab confidence uses 75% this price + 25% Polymarket where matched · updated " + (OD.at ? tz.format(OD.at) + " Tehran" : "—"), null);
+  };
+  FS.histRow = function (vis, srcRow) {
+    var name = "Flashscore history (model)";
+    if (FS.state === "loading" || FS.state === "idle") return srcRow(name, "loading", "Fetching hist.json…", null);
+    if (!FS.hist) return srcRow(name, "warn", (FS.histErr || "hist.json missing") + " · v31 fallback (results.json only)", null);
+    var n = 0, x = 0; Object.keys(FS.hist.leagues).forEach(function (c) { var L = FS.hist.leagues[c]; n += L.m.length; L.m.forEach(function (r) { if (r.length > 9) x++; }); });
+    return srcRow(name, "ok", n + " results (current + previous season) · " + x + " with FotMob xG · updated " + (FS.histAt ? tz.format(FS.histAt) + " Tehran" : "—"), null);
+  };
+
   FS.load();
+  FS.loadOdds();
   FS.loadMissing();
   FS.loadFotmob();
 })();
