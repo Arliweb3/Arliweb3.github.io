@@ -282,12 +282,12 @@
             <div class="x-panel" id="slip" aria-live="polite"></div>
 
             <div class="x-panel">
-              <h3>Auto suggest</h3>
-              <p class="x-msg">Best combo at odds near 2.0.</p>
-              <div class="x-row" role="group" aria-label="Leg types in suggestions" id="suggest-types"></div>
-              <div class="x-row" role="group" aria-label="Max legs" id="suggest-max"></div>
+              <h3>Today's combo</h3>
+              <p class="x-msg">One combo a day at odds near 2.0, built once each morning.</p>
+              <div class="x-row" role="group" aria-label="Leg types in suggestions" id="suggest-types" style="display:none"></div>
+              <div class="x-row" role="group" aria-label="Max legs" id="suggest-max" style="display:none"></div>
               <div class="x-row">
-                <button type="button" class="x-cta" id="suggest">Suggest combos</button>
+                <button type="button" class="x-cta" id="suggest" style="display:none">Suggest combos</button>
                 <span class="x-msg" id="suggest-msg"></span>
               </div>
             </div>
@@ -358,7 +358,7 @@
     <script src="hark.js?v=32"></script>
     <script src="ladder.js?v=33"></script>
     <script src="clmodel.js?v=32"></script>
-    <script src="markets.js?v=37"></script>
+    <script src="markets.js?v=38"></script>
     <script src="fsstats.js?v=32"></script>
     <script src="backtest.js?v=32"></script>
   </body>

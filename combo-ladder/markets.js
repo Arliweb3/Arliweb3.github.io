@@ -1153,6 +1153,7 @@
       /* v36: below 60% estimated chance the combo is still shown, under a "Risky, better skip today" warning. */
       var risky = p.calP < SKIP_BELOW;
       CL.lastSuggest = p;
+      if (BUILD) { exportCombo(p, pending); return; }
       var pending = vis.filter(function (m) { return m.statsState === "loading" || m.moreState === "loading"; }).length;
       msg.textContent = "Best combo with " + nLabel + ", " + poolTxt + ".";
       if (pending) msg.append(" · " + pending + (pending === 1 ? " match is" : " matches are") + " still loading; try again shortly.");
@@ -1173,12 +1174,12 @@
       var odds = 1 / p.prod;
       var ul = el("ul");
       p.legs.forEach(function (l) {
-        ul.append(el("li", null, el("span", { class: "x-legline" }, CL.pickNode(l), CL.matchNode(l.match, l.teams)), el("small", { class: "x-statline", style: "display:block" }, l.league + " · " + CL.TYPES[l.type] + " · price " + l.price.toFixed(2) + " · combo confidence " + pct(l.conf31) + " (v31 model) · edge " + signed(l.edge31)), el("small", { class: "x-why", style: "display:block", text: whyText(l) })));
+        ul.append(el("li", null, el("span", { class: "x-legline" }, CL.pickNode(l), CL.matchNode(l.match, l.teams)), el("small", { class: "x-statline", style: "display:block" }, l.league + (l.time ? " · " + fmtT(new Date(l.time)) : "") + " · " + CL.TYPES[l.type] + " · price " + l.price.toFixed(2) + " · combo confidence " + pct(l.conf31) + " (v31 model) · edge " + signed(l.edge31)), el("small", { class: "x-why", style: "display:block", text: l.whyTxt || whyText(l) })));
       });
       var use = el("button", { type: "button", class: "x-cta", text: "Use" });
       use.addEventListener("click", function () { CL.setSlip(p.legs.map(function (l) { return Object.assign({}, l); })); document.getElementById("slip").scrollIntoView({ behavior: "smooth", block: "start" }); });
       out.append(el("div", null,
-        el("h3", null, "Suggested combo · " + p.legs.length + " legs"),
+        el("h3", null, (p.date ? "Today's combo · " : "Suggested combo · ") + p.legs.length + " legs"),
         el("p", { class: "quote" }, "Odds ", el("bdi", null, odds.toFixed(2)), " · payout ", el("bdi", null, CL.money(L.stake * odds))),
         ul,
         el("div", { class: "x-row", style: "margin-top:12px" }, use)));
@@ -1197,6 +1198,43 @@
   CL._mk = { model: model, soon: soon, ready: ready, getJSON: getJSON, parseArr: parseArr, sim: sim, parseDate: parseDate, GAMMA: GAMMA, matchBySlug: matchBySlug };
   CL.onSlip = function () { renderList(); };
   CL.onData = function () { renderStamp(); renderList(); };
+  /* v38: one combo a day, built once at 10:00 Tehran by the daily job (?build=1) and published as combo.json; everyone sees the same one. */
+  var BUILD = /[?&]build=1/.test(location.search);
+  function exportCombo(p, pending) {
+    var legs = p.legs.map(function (l) {
+      var m = matchBySlug(l.slug);
+      return { key: l.key, slug: l.slug, code: l.code, match: l.match, teams: l.teams, league: l.league, type: l.type, pick: l.pick, side: l.side, price: l.price,
+        statP: l.statP, conf: l.conf, conf31: l.conf31, edge31: l.edge31, time: m ? m.time.toISOString() : null, whyTxt: whyText(l) };
+    });
+    var j = { date: dayFmt.format(new Date()), built: new Date().toISOString(), odds: +(1 / p.prod).toFixed(2), pendingStats: pending, legs: legs };
+    var pre = document.getElementById("combo-json") || document.body.insertBefore(el("pre", { id: "combo-json", style: "white-space:pre-wrap;word-break:break-all;font-size:12px" }), document.body.firstChild);
+    pre.textContent = JSON.stringify(j);
+    document.getElementById("suggest-msg").textContent = "BUILD DONE";
+  }
+  function runBuild() {
+    var t0 = Date.now(), stable = 0;
+    var todayBtn = document.querySelector('[data-win="today"]'); if (todayBtn) todayBtn.click();
+    document.getElementById("suggest-msg").textContent = "BUILDING…";
+    (function tick() {
+      var vis = S.matches.length ? visible() : [];
+      var busy = !S.matches.length || S.loading || vis.some(function (m) { return m.statsState === "loading" || m.moreState === "loading"; });
+      stable = busy ? 0 : stable + 1;
+      if (stable >= 3 || Date.now() - t0 > 240e3) { suggest(); return; }
+      setTimeout(tick, 2000);
+    })();
+  }
+  function loadDaily() {
+    var msg = document.getElementById("suggest-msg"), out = document.getElementById("suggest-out");
+    fetch("./combo.json?v=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (!j || j.date !== dayFmt.format(new Date()) || !j.legs || !j.legs.length) { msg.textContent = "Today's combo is built once a day at 10:00 Tehran time."; return; }
+      var p = { date: j.date, legs: j.legs, prod: 1 / j.odds };
+      CL.lastSuggest = p;
+      msg.textContent = "Built " + fmtT(new Date(j.built)) + " from the full stats. Same combo for everyone, fixed for the day.";
+      out.textContent = "";
+      drawPicks([p]);
+      renderList();
+    }).catch(function () { msg.textContent = "Today's combo couldn't load; refresh the page."; });
+  }
   function init() {
     renderTabs(); renderLeagues(); renderSuggestTypes(); renderMaxLegs();
     document.getElementById("refresh").addEventListener("click", loadEvents);
@@ -1210,7 +1248,8 @@
         filtersChanged();
       });
     });
-    loadEvents().then(function () { renderLeagues(); });
+    loadEvents().then(function () { renderLeagues(); if (BUILD) runBuild(); });
+    if (!BUILD) loadDaily();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
