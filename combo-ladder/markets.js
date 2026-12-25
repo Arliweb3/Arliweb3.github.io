@@ -1154,11 +1154,10 @@
       var risky = p.calP < SKIP_BELOW;
       CL.lastSuggest = p;
       var pending = vis.filter(function (m) { return m.statsState === "loading" || m.moreState === "loading"; }).length;
-      msg.textContent = "Best combo with " + nLabel + ", " + poolTxt + ": ";
-      msg.append.apply(msg, chanceNodes(p.calP));
+      msg.textContent = "Best combo with " + nLabel + ", " + poolTxt + ".";
       if (pending) msg.append(" · " + pending + (pending === 1 ? " match is" : " matches are") + " still loading; try again shortly.");
       drawPicks([p]);
-      if (risky) out.prepend(el("p", { class: "x-msg x-msg--err x-risky", text: "⚠ Risky today: estimated chance " + pct(p.calP) + ", under 60%. Better to skip today." }));
+      /* v37: risky warning and combo chance hidden at user request. */
       renderList();
     });
   }
@@ -1180,7 +1179,7 @@
       use.addEventListener("click", function () { CL.setSlip(p.legs.map(function (l) { return Object.assign({}, l); })); document.getElementById("slip").scrollIntoView({ behavior: "smooth", block: "start" }); });
       out.append(el("div", null,
         el("h3", null, "Suggested combo · " + p.legs.length + " legs"),
-        el("p", { class: "quote" }, "Odds ", el("bdi", null, odds.toFixed(2)), " · payout ", el("bdi", null, CL.money(L.stake * odds)), " · ", chanceNodes(p.calP)),
+        el("p", { class: "quote" }, "Odds ", el("bdi", null, odds.toFixed(2)), " · payout ", el("bdi", null, CL.money(L.stake * odds))),
         ul,
         el("div", { class: "x-row", style: "margin-top:12px" }, use)));
     });
