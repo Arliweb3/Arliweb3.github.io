@@ -493,6 +493,14 @@
     var hit = findIn(MP.byLeague[m.league.code], r, m.time.getTime() / 1000);
     return hit ? { id: hit.g.id, flip: hit.flip } : null;
   };
+  /* v39: Flashscore kickoff (unix s) for this game from missing.json; Polymarket's time can be stale after a reschedule. */
+  FS.fsTimeFor = function (m) {
+    if (MP.state !== "ok" || !FS.is(m)) return null;
+    var r = m._fs;
+    if (!r || !r.home || !r.away) return null;
+    var hit = findIn(MP.byLeague[m.league.code], r, (m._pmTime || m.time).getTime() / 1000);
+    return hit && hit.g.ts ? hit.g.ts : null;
+  };
   FS.loadMissing = function () {
     if (MP.state === "loading" || MP.state === "ok") return MP._p;
     MP.state = "loading"; MP.err = "";

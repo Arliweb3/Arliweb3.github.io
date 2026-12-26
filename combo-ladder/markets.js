@@ -605,8 +605,18 @@
   }
 
   var dayFmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit" });
+  /* v39: kickoff from Flashscore when it knows the game (fixes rescheduled games Polymarket still lists at the old time). */
+  function fixTime(m) {
+    if (m._tfix || !CL.fs || !CL.fs.fsTimeFor) return;
+    var ts = CL.fs.fsTimeFor(m);
+    if (ts == null) return;
+    m._tfix = true;
+    if (!m._pmTime) m._pmTime = m.time;
+    if (Math.abs(ts * 1000 - m.time.getTime()) >= 60e3) { m.time = new Date(ts * 1000); m.end = new Date(m.time.getTime() + 2.5 * 3600e3); }
+  }
   function visible() {
     /* v34: window is a Tehran calendar day: today, tomorrow or both. */
+    S.matches.forEach(fixTime);
     var now = Date.now();
     var dk = function (t) { return dayFmt.format(new Date(t)); };
     var today = dk(now), tomorrow = dk(now + 86400e3);

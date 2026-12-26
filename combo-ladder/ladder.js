@@ -884,7 +884,7 @@
     box.append(el("div", { class: "x-spread" }, el("h3", null, "Slip ", el("span", { class: "pill", text: CL.slip.length + " of 5 legs" })),
       CL.slip.length ? el("button", { type: "button", class: "x-btn", text: "Clear", onclick: function () { CL.setSlip([]); } }) : null));
     if (!CL.slip.length) {
-      box.append(el("p", { class: "x-msg", text: "No legs picked yet. Add legs from the market tabs below, or press \u201cSuggest combos\u201d." }), msgNode("slip"));
+      box.append(el("p", { class: "x-msg", text: "No legs picked yet. Add legs from the market tabs below, or press \u201cUse\u201d on today's combo." }), msgNode("slip"));
       bar.hidden = true;
       return;
     }
