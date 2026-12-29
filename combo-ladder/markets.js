@@ -535,7 +535,7 @@
   var TAB_T = { fh05: 0.75, o15: 0.85, dc: 0.85, ml: 0.65, spread: 0.9 };
   var AGREE = { fh05: true, spread: true };
   var RULE_BASE = "both teams 6+ real games (Flashscore results).";
-  var TOP_N = 10, RULE_TOP = " Only the " + TOP_N + " best games by confidence are kept.";
+  var TOP_N = 10, RULE_TOP = " Odds 1.15 or higher only. Only the " + TOP_N + " best games by confidence are kept.";
   function ruleFor(t) {
     return "Rule: confidence (" + Math.round(BLEND_W[t] * 100) + "% stats + " + Math.round((1 - BLEND_W[t]) * 100) + "% price) ≥ " + Math.round(TAB_T[t] * 100) + "%" + (AGREE[t] ? ", and stats and price each ≥ " + Math.round(TAB_T[t] * 100) + "%" : "") + ", ";
   }
@@ -551,12 +551,14 @@
     return !!(st && st.p && st.home.all && st.away.all && st.home.all.n >= 6 && st.away.all.n >= 6);
   }
   /* Tabs: each tab's own rule. Suggestion pool: every leg with confidence ≥ 60% under the same base rules; min 0 = no floor. */
-  var POOL_MIN = 0.6;
+  var POOL_MIN = 0.6, MIN_TAB_ODDS = 1.15;
   function passLeg(m, l, min) {
     if (!realStats(m) || l.statP == null || l.edge == null) return false;
     if (l.type === "fh05" && m.stats.p.fhSource !== "data") return false;
     if (min === 0) return true;
     if (min != null) return l.conf31 >= min - 1e-9;  /* Suggest pool: v31 confidence */
+    /* v39: tabs show only legs at odds 1.15 or higher (user request 2026-12-29). */
+    if (1 / l.price < MIN_TAB_ODDS - 1e-9) return false;
     var t = TAB_T[l.type];
     if (l.conf < t - 1e-9) return false;
     return !AGREE[l.type] || (l.adjP >= t - 1e-9 && l.price >= t - 1e-9);
@@ -1184,7 +1186,7 @@
       var odds = 1 / p.prod;
       var ul = el("ul");
       p.legs.forEach(function (l) {
-        ul.append(el("li", null, el("span", { class: "x-legline" }, CL.pickNode(l), CL.matchNode(l.match, l.teams)), el("small", { class: "x-statline", style: "display:block" }, l.league + (l.time ? " · " + fmtT(new Date(l.time)) : "") + " · " + CL.TYPES[l.type] + " · price " + l.price.toFixed(2) + " · combo confidence " + pct(l.conf31) + " (v31 model) · edge " + signed(l.edge31)), el("small", { class: "x-why", style: "display:block", text: l.whyTxt || whyText(l) })));
+        ul.append(el("li", null, el("span", { class: "x-legline" }, CL.pickNode(l), CL.matchNode(l.match, l.teams))));
       });
       var use = el("button", { type: "button", class: "x-cta", text: "Use" });
       use.addEventListener("click", function () { CL.setSlip(p.legs.map(function (l) { return Object.assign({}, l); })); document.getElementById("slip").scrollIntoView({ behavior: "smooth", block: "start" }); });
