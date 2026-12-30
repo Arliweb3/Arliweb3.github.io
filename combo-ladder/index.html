@@ -334,6 +334,11 @@
       .foot { border-top-color: transparent; background: linear-gradient(90deg, transparent, rgb(139 92 246 / 0.35), transparent) top / 100% 1px no-repeat; }
       .x-credit { background: var(--x-grad-3); background-size: 200% auto; -webkit-background-clip: text; background-clip: text; animation: x-shine 6s linear infinite; }
 
+
+      /* Clean tabs: hide extra explanations (tab rule line, text under games). Data stays in the page logic. */
+      #market-list > p.x-statline { display: none !important; }
+      .x-match .x-why, .x-match > .x-statline, .x-match > .x-stack { display: none !important; }
+      .x-leg { gap: 8px; }
       @media (prefers-reduced-motion: reduce) {
         *, *::before, *::after { animation: none !important; transition: none !important; }
       }
