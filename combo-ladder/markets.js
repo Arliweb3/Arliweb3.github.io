@@ -1324,7 +1324,7 @@
           el("div", { class: "x-rec__nums" },
             el("p", { class: "x-rec__title", text: "Track record" }),
             el("p", { class: "x-rec__line" }, "Won ", el("b", { text: String(won) }), " of ", el("b", { text: String(won + lost) }), " days · legs ", el("b", { text: lw + "/" + (lw + ln) })),
-            el("p", { class: "x-rec__since", text: "Since " + first + " · graded from Flashscore results" }))),
+            el("p", { class: "x-rec__since", text: "Since " + first }))),
           chips);
         p.classList.add("is-ready");
       }).catch(function () { p.textContent = "Track record: history couldn't load right now."; });
