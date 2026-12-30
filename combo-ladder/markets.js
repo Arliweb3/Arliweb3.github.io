@@ -36,7 +36,7 @@
   ];
 
   var S = {
-    matches: [], loading: false, error: "", stamp: null, win: "both",
+    matches: [], loading: false, error: "", stamp: null, win: "today",
     leagues: new Set(LEAGUES.map(function (l) { return l.code; })),
     tab: "goals", suggestTypes: new Set(["fh05", "o15", "dc", "ml", "spread"]), maxLegs: 2, maxLegsSet: false, mixed: true, mixedSet: false,
     shown: 15,
