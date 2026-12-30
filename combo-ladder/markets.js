@@ -1289,7 +1289,7 @@
     });
   }
   function renderRecord(box) {
-    var p = el("p", { class: "x-record", style: "margin-top:12px;font-size:13px;opacity:.85", text: "Track record: loading…" });
+    var p = el("div", { class: "x-record", "aria-live": "polite" }, el("p", { class: "x-record__msg", text: "Track record: loading…" }));
     box.append(p);
     var today = dayFmt.format(new Date()), t0 = Date.now();
     (function wait() {
@@ -1304,15 +1304,29 @@
             var ts = legTs(l.time), r = ts == null ? null : fs.resultFor(l.code, l.teams.home.name, l.teams.away.name, ts);
             return r ? gradeLeg(l, r) : null;
           });
-          if (res.some(function (x) { return x === null; })) { marks.push(d.date.slice(5) + " …"); return; }
+          if (res.some(function (x) { return x === null; })) { marks.push({ d: d.date.slice(5), s: "p" }); return; }
           res.forEach(function (x) { if (x) lw++; else ln++; });
           var ok = res.every(Boolean);
           if (ok) won++; else lost++;
           first = d.date;
-          marks.push(d.date.slice(5) + (ok ? " ✓" : " ✗"));
+          marks.push({ d: d.date.slice(5), s: ok ? "w" : "l" });
         });
         if (!won && !lost) { p.textContent = "Track record: no finished daily combo yet."; return; }
-        p.textContent = "Track record since " + first + ": won " + won + " of " + (won + lost) + " days (" + Math.round(100 * won / (won + lost)) + "%) · legs " + lw + " of " + (lw + ln) + " · " + marks.slice(0, 10).join(" · ");
+        var rate = Math.round(100 * won / (won + lost));
+        var ring = el("div", { class: "x-rec__ring", style: "--p:" + rate, "aria-hidden": "true" }, el("b", { "data-count": String(rate), text: "0" }), el("span", { text: "%" }));
+        var chips = el("ol", { class: "x-rec__days", "aria-label": "Recent days" });
+        marks.slice(0, 10).reverse().forEach(function (m, i) {
+          chips.append(el("li", { class: "x-rec__day is-" + m.s, style: "--i:" + i, title: m.d + (m.s === "w" ? " won" : m.s === "l" ? " lost" : " waiting for results") },
+            el("i", { "aria-hidden": "true" }), el("span", { text: m.d })));
+        });
+        p.textContent = "";
+        p.append(el("div", { class: "x-rec__top" }, ring,
+          el("div", { class: "x-rec__nums" },
+            el("p", { class: "x-rec__title", text: "Track record" }),
+            el("p", { class: "x-rec__line" }, "Won ", el("b", { text: String(won) }), " of ", el("b", { text: String(won + lost) }), " days · legs ", el("b", { text: lw + "/" + (lw + ln) })),
+            el("p", { class: "x-rec__since", text: "Since " + first + " · graded from Flashscore results" }))),
+          chips);
+        p.classList.add("is-ready");
       }).catch(function () { p.textContent = "Track record: history couldn't load right now."; });
     })();
   }
