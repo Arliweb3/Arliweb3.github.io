@@ -86,6 +86,7 @@
     if (isNaN(hf) || isNaN(af) || !r[1] || !r[2]) return null;
     var hh = r[5] == null || r[5] === "" ? null : Number(r[5]), ah = r[6] == null || r[6] === "" ? null : Number(r[6]);
     if (isNaN(hh) || isNaN(ah)) hh = ah = null;
+    if (hh != null) { hh = hf - hh; ah = af - ah; if (hh < 0 || ah < 0) hh = ah = null; } /* v35: stored as second-half goals */
     return { date: new Date(Number(r[0]) * 1000), home: String(r[1]), away: String(r[2]), hf: hf, af: af, hh: hh, ah: ah };
   }
   /* Predictions for one match, from both teams' earlier games. */

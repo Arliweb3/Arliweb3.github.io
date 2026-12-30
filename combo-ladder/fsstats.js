@@ -93,6 +93,8 @@
       if (isNaN(hf) || isNaN(af) || !r[1] || !r[2]) return;
       var hh = r[5] == null || r[5] === "" ? null : Number(r[5]), ah = r[6] == null || r[6] === "" ? null : Number(r[6]);
       if (isNaN(hh) || isNaN(ah)) hh = ah = null;
+      /* v35: the data's 6th/7th fields are SECOND-half goals (checked against real half-time scores), so half-time = full time minus them. */
+      if (hh != null) { hh = hf - hh; ah = af - ah; if (hh < 0 || ah < 0) hh = ah = null; }
       games.push({ date: new Date(Number(r[0]) * 1000), home: String(r[1]), away: String(r[2]), hf: hf, af: af, hh: hh, ah: ah });
     });
     games.sort(function (a, b) { return a.date - b.date; });
@@ -294,6 +296,7 @@
       if (!r || r[1] === r[2]) return;
       var g = { t: r[0] * 1000, home: H.teams[r[1]], away: H.teams[r[2]], hf: r[3], af: r[4], hh: r[5], ah: r[6], sn: r[7] };
       if (g.hh == null || g.ah == null) g.hh = g.ah = null;
+      else { g.hh = g.hf - g.hh; g.ah = g.af - g.ah; if (g.hh < 0 || g.ah < 0) g.hh = g.ah = null; } /* v35: stored as second-half goals */
       if (r.length > 9 && r[8] != null && r[9] != null) { g.hx = r[8]; g.ax = r[9]; }
       gs.push(g);
     });
