@@ -753,7 +753,7 @@
     n.className = "x-msg";
     var nv = visible().length;
     var ns = visible().filter(function (m) { return m.stats; }).length;
-    n.textContent = S.stamp ? "Prices as of " + sFmt.format(S.stamp) + " Tehran · " + nv + (nv === 1 ? " match" : " matches") + " in the selected days · " + ns + " with Flashscore stats" : "";
+    n.textContent = ""; void nv; void ns;
     renderSources();
   }
 

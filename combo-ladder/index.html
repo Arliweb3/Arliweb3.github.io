@@ -427,6 +427,7 @@
         background: rgb(255 255 255 / .04); border: 1px solid rgb(255 255 255 / .08); animation: x-pop .45s cubic-bezier(.34,1.56,.64,1) both; animation-delay: calc(var(--i) * 70ms + .3s); }
       .x-rec__day { box-sizing: border-box; height: 28px; line-height: 1; vertical-align: top; align-self: flex-start; }
       .x-rec__day span { display: block; line-height: 1; }
+      #stamp:empty { display: none; }
       ol.x-rec__days > li.x-rec__day, ol.x-rec__days > li.x-rec__day.is-p { padding: 0 11px 0 8px !important; margin: 0 !important; }
       .x-rec__day i { box-sizing: border-box; flex: none; width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; position: relative; }
       .x-rec__day.is-w { border-color: rgb(52 211 153 / .45); } .x-rec__day.is-w i { background: #34d399; box-shadow: 0 0 10px rgb(52 211 153 / .7); }
@@ -603,7 +604,7 @@
     <script src="hark.js?v=32"></script>
     <script src="ladder.js?v=34"></script>
     <script src="clmodel.js?v=32"></script>
-    <script src="markets.js?v=43"></script>
+    <script src="markets.js?v=44"></script>
     <script src="fsstats.js?v=34"></script>
     <script src="backtest.js?v=32"></script>
     <script id="x-fx">
