@@ -317,6 +317,23 @@
   /* True while queued matches are still waiting for their Flashscore stats. */
   FS.busy = function () { return draining || queue.length > 0; };
   FS.is = function (m) { return !!(m && m.stats && m.stats.src === "fs"); };
+  /* v40: final score of one finished game for the daily combo record. Names as Polymarket gives them; ts in unix seconds.
+     Returns { hf, af, hh, ah } from the given home side's view, or null when the game isn't in results.json yet. */
+  FS.resultFor = function (code, home, away, ts) {
+    if (FS.state !== "ok" || !isFinite(ts)) return null;
+    var L = league(code);
+    if (!L) return null;
+    var h = resolveName(code, L, home), a = resolveName(code, L, away);
+    if (!h || !a || h.team === a.team) return null;
+    var best = null, bd = 36 * 3600;
+    (L.ix.get(h.team) || []).forEach(function (i) {
+      var g = L.games[i], d = Math.abs(g.date.getTime() / 1000 - ts);
+      if (d > bd) return;
+      if (g.home === h.team && g.away === a.team) { bd = d; best = { hf: g.hf, af: g.af, hh: g.hh, ah: g.ah }; }
+      else if (g.home === a.team && g.away === h.team) { bd = d; best = { hf: g.af, af: g.hf, hh: g.ah, ah: g.hh }; }
+    });
+    return best;
+  };
 
   /* ---------- Standings: Flashscore table with Flashscore's own zone legend; approximate zones by rank only when a table has none. ---------- */
   function leagueTable(code, L) {

@@ -1121,6 +1121,17 @@
     renderMaxLegs();
   };
   var SKIP_BELOW = 0.6;
+  /* v40: stats bands the 28-day backtest (Dec 2 to 30, 1,281 games) found overconfident stay out of combos:
+     home/away win 70%+ (actual 13 to 39 pts lower), X2 under 70% (−7), 1X or X2 at 90%+ (−6, −11), Over 1.5 at 90%+ (−11). */
+  function overconfident(l) {
+    var p = l.statP, k = String(l.key || "");
+    if (p == null) return false;
+    if (l.type === "ml") return p >= 0.7;
+    if (/:dc-x2$/.test(k)) return p < 0.7 || p >= 0.9;
+    if (/:dc-1x$/.test(k)) return p >= 0.9;
+    if (l.type === "o15") return p >= 0.9;
+    return false;
+  }
   function suggest() {
     var msg = document.getElementById("suggest-msg"), out = document.getElementById("suggest-out");
     out.textContent = "";
@@ -1138,7 +1149,7 @@
     vis.forEach(function (m) {
       var legs = (poolLegs[m.slug] || []).slice();
       /* An edge past ±20 points usually means a stale price on a thin market. */
-      legs = legs.filter(function (l) { return l.price >= 0.6 && l.price <= 0.95 && (l.edge31 == null || (l.edge31 > -0.08 && l.edge31 < 0.2)); });
+      legs = legs.filter(function (l) { return l.price >= 0.6 && l.price <= 0.95 && (l.edge31 == null || (l.edge31 > -0.08 && l.edge31 < 0.2)) && !overconfident(l); });
       legs.forEach(function (l) {
         l.score = l.conf31 + (l.edge31 == null ? -0.03 : Math.max(-0.05, Math.min(0.1, l.edge31)) * 0.6) + 0.04 * Math.log(1 + m.volume) / Math.log(1 + maxVol);
       });
@@ -1235,15 +1246,86 @@
       setTimeout(tick, 2000);
     })();
   }
+  /* v40: the daily combo's real record, graded from Flashscore results. Past combos come from combo.json's git history. */
+  var REC_API = "https://api.github.com/repos/Arliweb3/Arliweb3.github.io/commits?path=combo-ladder/combo.json&per_page=60";
+  var REC_RAW = "https://raw.githubusercontent.com/Arliweb3/Arliweb3.github.io/";
+  function gradeLeg(l, r) {
+    var k = String(l.key || ""), mm = k.match(/:sp-(home|away)-(-?[\d.]+)$/);
+    if (l.type === "fh05") return r.hh == null || r.ah == null ? null : r.hh + r.ah >= 1;
+    if (l.type === "o15") return r.hf + r.af >= 2;
+    if (mm) { var v = (mm[1] === "home" ? r.hf - r.af : r.af - r.hf) + Number(mm[2]); return v === 0 ? null : v > 0; }
+    if (/:ml-h$/.test(k)) return r.hf > r.af;
+    if (/:ml-a$/.test(k)) return r.af > r.hf;
+    if (/:dc-1x$/.test(k)) return r.hf >= r.af;
+    if (/:dc-x2$/.test(k)) return r.af >= r.hf;
+    if (/:dc-12$/.test(k)) return r.hf !== r.af;
+    return null;
+  }
+  /* Leg kickoff in unix seconds: ISO, or the "Sat 2026-12-26 4:30 PM (UTC+03:30)" form some combo.json files use. */
+  function legTs(t) {
+    var d = Date.parse(t);
+    if (!isNaN(d) && /T\d|Z$/.test(String(t))) return d / 1000;
+    var m = String(t || "").match(/(\d{4})-(\d\d)-(\d\d)\s+(\d{1,2}):(\d\d)\s*(AM|PM)?.*?UTC([+-])(\d\d):(\d\d)/i);
+    if (!m) return null;
+    var h = (+m[4] % 12) + (/pm/i.test(m[6] || "") ? 12 : m[6] ? 0 : Math.floor(+m[4] / 12) * 12);
+    var off = (+m[8] * 60 + +m[9]) * (m[7] === "-" ? -1 : 1);
+    return Date.UTC(+m[1], +m[2] - 1, +m[3], h, +m[5]) / 1000 - off * 60;
+  }
+  function pastCombos() {
+    var cache = {};
+    try { cache = JSON.parse(localStorage.getItem("cl-rec") || "{}") || {}; } catch (e) { cache = {}; }
+    return fetch(REC_API, { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("history " + r.status); return r.json(); }).then(function (list) {
+      var shas = (Array.isArray(list) ? list : []).map(function (c) { return c.sha; });
+      return Promise.all(shas.map(function (sha) {
+        if (cache[sha] !== undefined) return cache[sha];
+        return fetch(REC_RAW + sha + "/combo-ladder/combo.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+          .then(function (j) { cache[sha] = j && j.date && Array.isArray(j.legs) ? { date: j.date, legs: j.legs } : null; return cache[sha]; });
+      })).then(function (arr) {
+        try { localStorage.setItem("cl-rec", JSON.stringify(cache)); } catch (e) {}
+        var seen = {}, out = [];
+        arr.forEach(function (j) { if (j && !seen[j.date]) { seen[j.date] = 1; out.push(j); } });
+        return out;
+      });
+    });
+  }
+  function renderRecord(box) {
+    var p = el("p", { class: "x-record", style: "margin-top:12px;font-size:13px;opacity:.85", text: "Track record: loading…" });
+    box.append(p);
+    var today = dayFmt.format(new Date()), t0 = Date.now();
+    (function wait() {
+      var fs = CL.fs;
+      if (!fs || (fs.state !== "ok" && fs.state !== "err" && fs.state !== "missing")) { if (Date.now() - t0 < 90e3) return setTimeout(wait, 2000); }
+      if (!fs || fs.state !== "ok" || !fs.resultFor) { p.textContent = "Track record: results couldn't load."; return; }
+      pastCombos().then(function (days) {
+        var won = 0, lost = 0, lw = 0, ln = 0, marks = [], first = null;
+        days.forEach(function (d) {
+          if (d.date >= today || !d.legs.length || d.legs.some(function (l) { return !l.code || !l.key || !l.teams; })) return;
+          var res = d.legs.map(function (l) {
+            var ts = legTs(l.time), r = ts == null ? null : fs.resultFor(l.code, l.teams.home.name, l.teams.away.name, ts);
+            return r ? gradeLeg(l, r) : null;
+          });
+          if (res.some(function (x) { return x === null; })) { marks.push(d.date.slice(5) + " …"); return; }
+          res.forEach(function (x) { if (x) lw++; else ln++; });
+          var ok = res.every(Boolean);
+          if (ok) won++; else lost++;
+          first = d.date;
+          marks.push(d.date.slice(5) + (ok ? " ✓" : " ✗"));
+        });
+        if (!won && !lost) { p.textContent = "Track record: no finished daily combo yet."; return; }
+        p.textContent = "Track record since " + first + ": won " + won + " of " + (won + lost) + " days (" + Math.round(100 * won / (won + lost)) + "%) · legs " + lw + " of " + (lw + ln) + " · " + marks.slice(0, 10).join(" · ");
+      }).catch(function () { p.textContent = "Track record: history couldn't load right now."; });
+    })();
+  }
   function loadDaily() {
     var msg = document.getElementById("suggest-msg"), out = document.getElementById("suggest-out");
     fetch("./combo.json?v=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-      if (!j || j.date !== dayFmt.format(new Date()) || !j.legs || !j.legs.length) { msg.textContent = "Today's combo is built once a day at 10:00 Tehran time."; return; }
+      if (!j || j.date !== dayFmt.format(new Date()) || !j.legs || !j.legs.length) { msg.textContent = "Today's combo is built once a day at 10:00 Tehran time."; renderRecord(out); return; }
       var p = { date: j.date, legs: j.legs, prod: 1 / j.odds };
       CL.lastSuggest = p;
       msg.textContent = "Built " + fmtT(new Date(j.built)) + " from the full stats. Same combo for everyone, fixed for the day.";
       out.textContent = "";
       drawPicks([p]);
+      renderRecord(out);
       renderList();
     }).catch(function () { msg.textContent = "Today's combo couldn't load; refresh the page."; });
   }
