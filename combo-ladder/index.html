@@ -656,6 +656,9 @@
           var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("is-in"); io.unobserve(e.target); } }); }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
           document.querySelectorAll(".section .head, .section > .x-stack > .x-panel, .section > .x-panel, .x-tabs, .foot").forEach(function (n) { n.classList.add("x-rv"); io.observe(n); });
           document.querySelectorAll(".head").forEach(function (n) { if (!n.classList.contains("x-rv")) n.classList.add("is-in"); });
+          /* Safety net: some in-app browsers and framed views never report intersections. */
+          var net = function () { document.querySelectorAll(".x-rv:not(.is-in)").forEach(function (n) { var r = n.getBoundingClientRect(); if (r.top < innerHeight * 0.95 && r.bottom > 0) n.classList.add("is-in"); }); };
+          addEventListener("scroll", net, { passive: true }); addEventListener("resize", net); setTimeout(net, 1500);
         } else document.querySelectorAll(".head").forEach(function (n) { n.classList.add("is-in"); });
         new MutationObserver(function () { document.querySelectorAll("[data-count]").forEach(reduce ? function (n) { n.textContent = n.getAttribute("data-count"); n.removeAttribute("data-count"); } : countUp); })
           .observe(document.body, { childList: true, subtree: true });
