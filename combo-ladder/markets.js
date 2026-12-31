@@ -39,7 +39,7 @@
     matches: [], loading: false, error: "", stamp: null, win: "today",
     leagues: new Set(LEAGUES.map(function (l) { return l.code; })),
     tab: "goals", suggestTypes: new Set(["fh05", "o15", "dc", "ml", "spread"]), maxLegs: 2, maxLegsSet: false, mixed: true, mixedSet: false,
-    shown: 15,
+    shown: 15, relaxed: false, leagueQuery: "", showZeroLeagues: false,
   };
   CL.state = S;
   var cache = { json: new Map() };
@@ -537,7 +537,8 @@
   var RULE_BASE = "both teams 6+ real games (Flashscore results).";
   var TOP_N = 10, RULE_TOP = " Odds 1.15 or higher only. Only the " + TOP_N + " best games by confidence are kept.";
   function ruleFor(t) {
-    return "Rule: confidence (" + Math.round(BLEND_W[t] * 100) + "% stats + " + Math.round((1 - BLEND_W[t]) * 100) + "% price) ≥ " + Math.round(TAB_T[t] * 100) + "%" + (AGREE[t] ? ", and stats and price each ≥ " + Math.round(TAB_T[t] * 100) + "%" : "") + ", ";
+    var agree = AGREE[t] ? ", stats ≥ " + Math.round(TAB_T[t] * 100) + "% and price ≥ " + Math.round(Math.min(TAB_T[t], 1 / 1.15) * 100) + "%" : "";
+    return "Rule: confidence (" + Math.round(BLEND_W[t] * 100) + "% stats + " + Math.round((1 - BLEND_W[t]) * 100) + "% price) ≥ " + Math.round(TAB_T[t] * 100) + "%" + agree + ", ";
   }
   var RULES = {
     fh05: ruleFor("fh05") + "real first-half data, " + RULE_BASE + RULE_TOP,
@@ -561,7 +562,10 @@
     if (1 / l.price < MIN_TAB_ODDS - 1e-9) return false;
     var t = TAB_T[l.type];
     if (l.conf < t - 1e-9) return false;
-    return !AGREE[l.type] || (l.adjP >= t - 1e-9 && l.price >= t - 1e-9);
+    /* v47: the agree price floor is capped by the odds floor — at odds 1.15 the price can be at most 86.9%,
+       so spread's old "price >= 90%" could never pass together with "odds >= 1.15". */
+    var priceFloor = Math.min(t, 1 / MIN_TAB_ODDS);
+    return !AGREE[l.type] || (l.adjP >= t - 1e-9 && l.price >= priceFloor - 1e-9);
   }
   function shortLegs(m, type, min) {
     var legs = legsOf(m, type).filter(function (l) { return passLeg(m, l, min); });
@@ -572,12 +576,21 @@
   /* A tab's top list: games that pass, ranked by their best leg's confidence, cut to TOP_N. */
   /* v35: legs of the last suggested combo also show in their market's tab, marked "Combo pick", pinned on top. */
   function isComboKey(key) { return !!(CL.lastSuggest && CL.lastSuggest.legs.some(function (l) { return l.key === key; })); }
+  /* v47 relaxed view: the best real legs available (stats + price, confidence >= 55%, odds >= 1.10),
+       clearly labelled as below the shortlist bar. Never invents prices. */
+  function relaxedLegs(m, type) {
+    var legs = legsOf(m, type).filter(function (l) {
+      return realStats(m) && l.statP != null && l.conf >= 0.55 && 1 / l.price >= 1.10;
+    });
+    legs.sort(function (a, b) { return b.conf - a.conf; });
+    return type === "spread" ? legs.slice(0, 2) : legs.slice(0, 2);
+  }
   function topRows(vis, tab) {
     var rows = [], pinned = [];
     var combo = CL.lastSuggest ? CL.lastSuggest.legs : [];
     vis.forEach(function (m) {
       var legs = [];
-      tab.types.forEach(function (t) { legs = legs.concat(shortLegs(m, t)); });
+      tab.types.forEach(function (t) { legs = legs.concat(S.relaxed ? relaxedLegs(m, t) : shortLegs(m, t)); });
       var extra = [];
       combo.forEach(function (c) {
         if (c.slug !== m.slug || tab.types.indexOf(c.type) < 0) return;
@@ -752,8 +765,7 @@
     if (S.error) { n.className = "x-msg x-msg--err"; n.textContent = S.error; return; }
     n.className = "x-msg";
     var nv = visible().length;
-    var ns = visible().filter(function (m) { return m.stats; }).length;
-    n.textContent = ""; void nv; void ns;
+    n.textContent = S.stamp ? "Prices updated " + sFmt.format(S.stamp) + " Tehran · " + nv + (nv === 1 ? " game" : " games") + " in this window" : "";
     renderSources();
   }
 
@@ -797,12 +809,21 @@
     box.textContent = "";
     var counts = {};
     S.matches.forEach(function (m) { counts[m.league.code] = (counts[m.league.code] || 0) + 1; });
-    LEAGUES.forEach(function (l) {
+    var q = norm(S.leagueQuery || "");
+    var list = LEAGUES.slice().sort(function (a, b) { return (counts[b.code] || 0) - (counts[a.code] || 0) || a.name.localeCompare(b.name); });
+    var shown = 0;
+    list.forEach(function (l) {
+      var c = counts[l.code] || 0;
+      if (q && norm(l.name).indexOf(q) < 0) return;
+      if (!c && !S.showZeroLeagues && !q) return;
+      shown++;
       var cb = el("input", { type: "checkbox" });
       cb.checked = S.leagues.has(l.code);
       cb.addEventListener("change", function () { cb.checked ? S.leagues.add(l.code) : S.leagues.delete(l.code); filtersChanged(); });
-      box.append(el("label", null, cb, el("bdi", null, l.name), counts[l.code] ? el("span", { class: "pill", text: String(counts[l.code]) }) : null));
+      box.append(el("label", { class: c ? "" : "x-league--zero" }, cb, el("bdi", null, l.name),
+        el("span", { class: "pill", text: c ? String(c) : "0", title: c ? c + " upcoming games loaded" : "No upcoming games loaded" })));
     });
+    if (!shown) box.append(el("p", { class: "x-msg", text: "No league matches that search." }));
     document.getElementById("league-count").textContent = S.leagues.size + " of " + LEAGUES.length;
   }
   function filtersChanged() {
@@ -1045,7 +1066,13 @@
     renderStamp();
     if (S.loading || S.error) renderSources();
     box.textContent = "";
-    if (S.loading && !S.matches.length) { box.append(el("p", { class: "x-msg", text: "Loading matches…" })); return; }
+    if (S.loading && !S.matches.length) {
+      box.append(el("p", { class: "x-msg", role: "status", text: "Loading matches and prices from Polymarket…" }));
+      var sk = el("div", { class: "x-skeletons", "aria-hidden": "true" });
+      for (var si = 0; si < 3; si++) sk.append(el("div", { class: "x-skeleton" }));
+      box.append(sk);
+      return;
+    }
     if (S.error && !S.matches.length) { box.append(el("p", { class: "x-msg x-msg--err", text: S.error })); return; }
     var tab = TABS.find(function (t) { return t.id === S.tab; });
     var vis = visible();
@@ -1059,12 +1086,50 @@
     });
     var top = topRows(vis, tab), rows = top.rows;
     var statsLoading = vis.filter(function (m) { return m.statsState === "loading"; }).length;
-    box.append(el("p", { class: "x-statline" }, el("b", { text: "Top " + rows.length + " of " + top.passed + (top.passed === 1 ? " game" : " games") + " (shortlist)" }), " · ", RULES[S.tab]));
+    var withStats = vis.filter(function (m) { return realStats(m); }).length;
+    var diag = vis.length + (vis.length === 1 ? " fixture" : " fixtures") + " in window · " + priced + " priced for this market · " + withStats + " with full stats · " + top.passed + " pass" + (S.stamp ? " · updated " + sFmt.format(S.stamp) + " Tehran" : "");
+    box.append(el("p", { class: "x-statline" }, el("b", { text: S.relaxed ? "Best available legs (relaxed — below the shortlist bar)" : "Top " + rows.length + " of " + top.passed + (top.passed === 1 ? " game" : " games") + " (shortlist)" }), " · ", S.relaxed ? "Real Polymarket prices, ranked by confidence. These did not pass the strict rule below. " : "", RULES[S.tab]));
+    box.append(el("p", { class: "x-diag", role: "status", text: diag }));
+    if (S.relaxed) {
+      var back = el("button", { type: "button", class: "x-btn", text: "Back to strict shortlist" });
+      back.addEventListener("click", function () { S.relaxed = false; renderList(); });
+      box.append(el("div", { class: "x-row" }, back));
+    }
     var note = [];
     if (waiting) note.push("Goals and spread markets are still loading for " + waiting + (waiting === 1 ? " match." : " matches."));
     if (statsLoading) note.push("Stats are loading for " + statsLoading + (statsLoading === 1 ? " match" : " matches") + "; the shortlist may grow.");
     if (note.length) box.append(el("p", { class: "x-msg", text: note.join(" ") }));
-    if (!rows.length) { box.append(el("p", { class: "x-msg", text: !vis.length ? "No matches in this window and these leagues." : !priced ? "No prices found for this market in the selected window." : "No game passes the shortlist for this market right now." })); return; }
+    if (!rows.length) {
+      var why = !vis.length ? "No matches in this window and these leagues."
+        : !priced ? "No prices found for this market in the selected window yet."
+        : S.relaxed ? "No leg with full stats and confidence at least 55% in this window."
+        : "No game passes the shortlist for this market right now. That is the strict rule working, not missing data — see the counts above.";
+      var empty = el("div", { class: "x-empty" }, el("p", { class: "x-msg", text: why }));
+      var actions = el("div", { class: "x-row x-empty__actions" });
+      if (priced && !S.relaxed) {
+        var relax = el("button", { type: "button", class: "x-cta", text: "Show best available legs" });
+        relax.addEventListener("click", function () { S.relaxed = true; renderList(); });
+        actions.append(relax);
+      }
+      var otherWin = S.win === "today" ? "tomorrow" : "today";
+      var tryBtn = el("button", { type: "button", class: "x-btn", text: "Try " + otherWin });
+      tryBtn.addEventListener("click", function () {
+        var b = document.querySelector('[data-win="' + otherWin + '"]');
+        if (b) b.click();
+      });
+      actions.append(tryBtn);
+      if (S.leagues.size < LEAGUES.length) {
+        var clear = el("button", { type: "button", class: "x-btn", text: "Select all leagues" });
+        clear.addEventListener("click", function () { LEAGUES.forEach(function (l) { S.leagues.add(l.code); }); renderLeagues(); filtersChanged(); });
+        actions.append(clear);
+      }
+      var refresh = el("button", { type: "button", class: "x-btn", text: "Refresh prices" });
+      refresh.addEventListener("click", loadEvents);
+      actions.append(refresh);
+      empty.append(actions);
+      box.append(empty);
+      return;
+    }
     var ol = el("ol", { class: "x-matches" });
     var nPin = rows.filter(function (r) { return r.combo; }).length;
     rows.forEach(function (r, i) {
@@ -1349,6 +1414,15 @@
     document.getElementById("suggest").addEventListener("click", suggest);
     document.getElementById("league-all").addEventListener("click", function () { LEAGUES.forEach(function (l) { S.leagues.add(l.code); }); renderLeagues(); filtersChanged(); });
     document.getElementById("league-none").addEventListener("click", function () { S.leagues.clear(); renderLeagues(); filtersChanged(); });
+    var leagueSearch = document.getElementById("league-search");
+    if (leagueSearch) leagueSearch.addEventListener("input", function () { S.leagueQuery = leagueSearch.value; renderLeagues(); });
+    var leagueZero = document.getElementById("league-zero");
+    if (leagueZero) leagueZero.addEventListener("change", function () { S.showZeroLeagues = leagueZero.checked; renderLeagues(); });
+    var leagueClose = document.getElementById("league-close");
+    if (leagueClose) leagueClose.addEventListener("click", function () {
+      var d = document.getElementById("league-details");
+      if (d) { d.open = false; var sum = d.querySelector("summary"); if (sum) sum.focus(); }
+    });
     document.querySelectorAll("[data-win]").forEach(function (b) {
       b.addEventListener("click", function () {
         S.win = b.getAttribute("data-win");

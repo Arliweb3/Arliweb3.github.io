@@ -470,6 +470,50 @@
         .x-orbs, .x-spark { display: none; }
       }
     </style>
+
+    <style id="x-v47">
+      /* v47: compact hero, markets sooner, readable small text, no sticky-nav overlap */
+      .section, #builder, #markets, #daily, #slip { scroll-margin-top: 96px; }
+      .hero { min-height: 0 !important; padding-block: clamp(20px, 4vw, 40px) !important; }
+      .hero h1 { font-size: clamp(40px, 8vw, 72px) !important; line-height: 1.02 !important; }
+      .hero__sub { margin-top: 8px !important; }
+      .hero__eyebrow { max-width: 100%; flex-wrap: wrap; }
+      .x-cue { color: #fff !important; background: rgb(8 47 73 / .72); border: 1px solid rgb(34 211 238 / .65);
+        border-radius: 999px; padding: 10px 18px; min-height: 44px; font-size: 14px !important; font-weight: 700; }
+      .x-cue:hover, .x-cue:focus-visible { background: rgb(8 47 73 / .95); outline: 2px solid #22d3ee; outline-offset: 2px; }
+      .foot p, .foot .fineprint { color: rgb(226 232 240 / .88) !important; font-size: 14px !important; }
+      .x-count small, .fineprint, .x-label { font-size: max(12px, .78rem) !important; opacity: .92 !important; }
+      .x-diag { font-size: 13.5px; color: rgb(203 213 225 / .92); margin: 6px 0 10px; }
+      .x-empty { border: 1px dashed rgb(148 163 184 / .45); border-radius: 16px; padding: 18px; margin-top: 12px; }
+      .x-empty__actions { flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+      .x-empty__actions button { min-height: 44px; }
+      .x-skeletons { display: grid; gap: 12px; margin-top: 12px; }
+      .x-skeleton { height: 92px; border-radius: 16px; background: linear-gradient(100deg, rgb(255 255 255 / .05) 40%, rgb(255 255 255 / .13) 50%, rgb(255 255 255 / .05) 60%);
+        background-size: 200% 100%; animation: x-shimmer 1.4s infinite; }
+      @keyframes x-shimmer { to { background-position: -200% 0; } }
+      @media (prefers-reduced-motion: reduce) { .x-skeleton { animation: none; } }
+      /* Tabs: wrap instead of hiding the last markets off-screen */
+      .x-tabs { flex-wrap: wrap; overflow-x: visible; -webkit-mask-image: none; mask-image: none; }
+      .x-tabs .x-toggle { min-height: 44px; }
+      /* Leagues: compact rows, big hit areas, sticky close bar */
+      .x-checks { grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); max-height: 46vh; overflow-y: auto; padding-right: 4px; }
+      .x-checks label { min-height: 44px; padding: 4px 6px; border-radius: 10px; }
+      .x-checks label:hover { background: rgb(255 255 255 / .06); }
+      .x-checks input { width: 22px; height: 22px; flex: none; }
+      .x-league--zero { opacity: .55; }
+      .x-league-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+      .x-league-tools input[type="search"] { flex: 1 1 200px; min-height: 44px; border-radius: 12px; padding: 8px 14px;
+        background: rgb(255 255 255 / .07); border: 1px solid rgb(148 163 184 / .45); color: inherit; font-size: 16px; }
+      .x-league-tools label { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; cursor: pointer; }
+      .x-league-tools input[type="checkbox"] { width: 22px; height: 22px; }
+      .x-league-foot { position: sticky; bottom: 0; display: flex; justify-content: flex-end; padding: 10px 0 2px;
+        background: linear-gradient(transparent, rgb(10 15 29 / .92) 35%); }
+      .x-league-foot button { min-height: 44px; }
+      @media (max-width: 640px) {
+        .hero { padding-block: 18px !important; }
+        .section { padding-block: 18px !important; }
+      }
+    </style>
   </head>
   <body>
     <div class="page" id="top">
@@ -515,30 +559,21 @@
                 <button type="button" class="x-toggle" data-win="today" aria-pressed="true">Today</button>
                 <button type="button" class="x-toggle" data-win="tomorrow" aria-pressed="false">Tomorrow</button>
               </div>
-              <details class="x-details">
+              <details class="x-details" id="league-details">
                 <summary>Leagues <span class="pill" id="league-count">46 of 46</span></summary>
-                <div class="x-row">
+                <div class="x-league-tools">
+                  <input type="search" id="league-search" placeholder="Search leagues…" aria-label="Search leagues" />
                   <button type="button" class="x-btn" id="league-all">All</button>
                   <button type="button" class="x-btn" id="league-none">None</button>
+                  <label><input type="checkbox" id="league-zero" /> Show leagues with no games</label>
                 </div>
                 <div class="x-checks" id="league-list"></div>
+                <div class="x-league-foot"><button type="button" class="x-cta" id="league-close">Done</button></div>
               </details>
             </div>
 
             <div class="x-panel" id="slip" aria-live="polite"></div>
 
-            <div class="x-panel">
-              <h3>Today's combo</h3>
-              <p class="x-msg">One combo a day at odds near 2.0, built once each morning.</p>
-              <div class="x-row" role="group" aria-label="Leg types in suggestions" id="suggest-types" style="display:none"></div>
-              <div class="x-row" role="group" aria-label="Max legs" id="suggest-max" style="display:none"></div>
-              <div class="x-row">
-                <button type="button" class="x-cta" id="suggest" style="display:none">Suggest combos</button>
-                <span class="x-msg" id="suggest-msg"></span>
-              </div>
-            </div>
-            <div class="cards" id="suggest-out"></div>
-            <p class="fineprint" style="display:none">Polymarket officially accepts combos for moneyline, spread and total; 1H Over 0.5 may not be combinable in every match. Check before placing on Polymarket.</p>
           </div>
         </section>
 
@@ -560,6 +595,23 @@
           <div id="market-list" role="tabpanel" aria-live="polite"></div>
         </section>
 
+
+        <section class="section" id="daily" data-nav="Daily">
+          <div class="x-stack">
+            <div class="x-panel">
+              <h3>Today's combo</h3>
+              <p class="x-msg">One combo a day at odds near 2.0, built once each morning.</p>
+              <div class="x-row" role="group" aria-label="Leg types in suggestions" id="suggest-types" style="display:none"></div>
+              <div class="x-row" role="group" aria-label="Max legs" id="suggest-max" style="display:none"></div>
+              <div class="x-row">
+                <button type="button" class="x-cta" id="suggest" style="display:none">Suggest combos</button>
+                <span class="x-msg" id="suggest-msg"></span>
+              </div>
+            </div>
+            <div class="cards" id="suggest-out"></div>
+            <p class="fineprint" style="display:none">Polymarket officially accepts combos for moneyline, spread and total; 1H Over 0.5 may not be combinable in every match. Check before placing on Polymarket.</p>
+          </div>
+        </section>
         <section class="section" id="backtest" style="display:none">
           <div class="head">
             <p class="head__eyebrow">Backtest · last 28 days</p>
@@ -604,7 +656,7 @@
     <script src="hark.js?v=32"></script>
     <script src="ladder.js?v=34"></script>
     <script src="clmodel.js?v=32"></script>
-    <script src="markets.js?v=45"></script>
+    <script src="markets.js?v=46"></script>
     <script src="fsstats.js?v=35"></script>
     <script src="backtest.js?v=33"></script>
     <script id="x-fx">
@@ -620,8 +672,8 @@
         if (h1 && !reduce) {
           var words = h1.textContent.split(" "), i = 0; h1.textContent = "";
           words.forEach(function (w, wi) {
-            var wrap = document.createElement("span"); wrap.style.whiteSpace = "nowrap"; wrap.style.background = "inherit"; wrap.style.webkitBackgroundClip = "text"; wrap.style.backgroundClip = "text";
-            w.split("").forEach(function (c) { var s = document.createElement("span"); s.className = "x-ch"; s.style.setProperty("--i", i++); s.textContent = c; wrap.appendChild(s); });
+            var wrap = document.createElement("span"); wrap.style.whiteSpace = "nowrap"; wrap.style.background = "inherit"; wrap.style.webkitBackgroundClip = "text"; wrap.setAttribute("aria-hidden", "true"); wrap.style.backgroundClip = "text";
+            w.split("").forEach(function (c) { var s = document.createElement("span"); s.className = "x-ch"; s.setAttribute("aria-hidden", "true"); s.style.setProperty("--i", i++); s.textContent = c; wrap.appendChild(s); });
             h1.appendChild(wrap); if (wi < words.length - 1) h1.appendChild(document.createTextNode(" "));
           });
           h1.setAttribute("aria-label", words.join(" "));
@@ -632,7 +684,7 @@
             sp.style.animationDuration = (5 + Math.random() * 6) + "s"; sp.style.animationDelay = (-Math.random() * 10) + "s"; orbs.appendChild(sp); }
           hero.insertBefore(orbs, hero.firstChild);
           var copy = hero.querySelector(".hero__copy");
-          if (copy) { var cue = document.createElement("a"); cue.className = "x-cue"; cue.href = "#builder"; cue.textContent = "Today's combo"; copy.appendChild(cue); }
+          if (copy) { var cue = document.createElement("a"); cue.className = "x-cue"; cue.href = "#daily"; cue.textContent = "Today's combo ↓"; copy.appendChild(cue); }
           if (!reduce && matchMedia("(hover: hover)").matches) {
             hero.addEventListener("pointermove", function (e) { var r = hero.getBoundingClientRect(); var x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
               hero.style.setProperty("--ry", (x * 4).toFixed(2) + "deg"); hero.style.setProperty("--rx", (-y * 4).toFixed(2) + "deg"); });
