@@ -164,7 +164,7 @@
           clearTimeout(dog);
           if (gen !== pmGen) return done();
           S.pmNote = "";
-          applyEvents(all); done();
+          applyEvents(all); renderLeagues(); done();
         }, function (e) {
           clearTimeout(dog);
           if (gen !== pmGen) return done();
@@ -175,7 +175,7 @@
           }
           S.loading = false; S.pmNote = "";
           S.pmErr = (stalled ? "no response for 20 s, " + PM_TRIES + " tries" : CL.errText(e)) + (e && e.got ? " after " + e.got + " events" : "");
-          S.error = "Couldn't fetch matches from Polymarket (" + S.pmErr + "). Press \u201cRetry\u201d under Data sources or \u201cRefresh prices\u201d.";
+          S.error = "Couldn't fetch matches from Polymarket (" + S.pmErr + "). Press \u201cRefresh prices\u201d to try again.";
           renderStamp(); renderList(); done();
         });
       })(1);
@@ -580,10 +580,10 @@
        clearly labelled as below the shortlist bar. Never invents prices. */
   function relaxedLegs(m, type) {
     var legs = legsOf(m, type).filter(function (l) {
-      return realStats(m) && l.statP != null && l.conf >= 0.55 && 1 / l.price >= 1.10;
+      return realStats(m) && l.statP != null && (l.type !== "fh05" || m.stats.p.fhSource === "data") && l.conf >= 0.55 && 1 / l.price >= 1.10;
     });
     legs.sort(function (a, b) { return b.conf - a.conf; });
-    return type === "spread" ? legs.slice(0, 2) : legs.slice(0, 2);
+    return legs.slice(0, 2);
   }
   function topRows(vis, tab) {
     var rows = [], pinned = [];
@@ -815,7 +815,7 @@
     list.forEach(function (l) {
       var c = counts[l.code] || 0;
       if (q && norm(l.name).indexOf(q) < 0) return;
-      if (!c && !S.showZeroLeagues && !q) return;
+      if (!c && !S.showZeroLeagues && !q && S.matches.length) return;
       shown++;
       var cb = el("input", { type: "checkbox" });
       cb.checked = S.leagues.has(l.code);
@@ -827,7 +827,7 @@
     document.getElementById("league-count").textContent = S.leagues.size + " of " + LEAGUES.length;
   }
   function filtersChanged() {
-    S.shown = 15;
+    S.shown = 15; S.relaxed = false;
     document.getElementById("league-count").textContent = S.leagues.size + " of " + LEAGUES.length;
     renderStamp(); renderList(); loadStatsAll();
   }
@@ -837,7 +837,7 @@
     box.textContent = "";
     TABS.forEach(function (t) {
       var b = el("button", { type: "button", role: "tab", class: "x-toggle", "aria-selected": String(S.tab === t.id), text: t.label });
-      b.addEventListener("click", function () { S.tab = t.id; S.shown = 15; renderTabs(); renderList(); });
+      b.addEventListener("click", function () { S.tab = t.id; S.shown = 15; S.relaxed = false; renderTabs(); renderList(); });
       box.append(b);
     });
   }
@@ -1087,7 +1087,7 @@
     var top = topRows(vis, tab), rows = top.rows;
     var statsLoading = vis.filter(function (m) { return m.statsState === "loading"; }).length;
     var withStats = vis.filter(function (m) { return realStats(m); }).length;
-    var diag = vis.length + (vis.length === 1 ? " fixture" : " fixtures") + " in window · " + priced + " priced for this market · " + withStats + " with full stats · " + top.passed + " pass" + (S.stamp ? " · updated " + sFmt.format(S.stamp) + " Tehran" : "");
+    var diag = vis.length + (vis.length === 1 ? " fixture" : " fixtures") + " in window · " + priced + " priced for this market · " + withStats + " with full stats · " + top.passed + (S.relaxed ? " shown" : " pass");
     box.append(el("p", { class: "x-statline" }, el("b", { text: S.relaxed ? "Best available legs (relaxed — below the shortlist bar)" : "Top " + rows.length + " of " + top.passed + (top.passed === 1 ? " game" : " games") + " (shortlist)" }), " · ", S.relaxed ? "Real Polymarket prices, ranked by confidence. These did not pass the strict rule below. " : "", RULES[S.tab]));
     box.append(el("p", { class: "x-diag", role: "status", text: diag }));
     if (S.relaxed) {
