@@ -38,7 +38,7 @@
   var S = {
     matches: [], loading: false, error: "", stamp: null, win: "today",
     leagues: new Set(LEAGUES.map(function (l) { return l.code; })),
-    tab: "goals", suggestTypes: new Set(["fh05", "o15", "dc", "ml", "spread"]), maxLegs: 2, maxLegsSet: false, mixed: true, mixedSet: false,
+    tab: "goals", suggestTypes: new Set(["fh05", "o15", "dc", "ml", "spread"]), maxLegs: 0, maxLegsSet: false, mixed: false, mixedSet: false,
     shown: 15,
   };
   CL.state = S;
@@ -1113,9 +1113,9 @@
   }
   /* The backtest's best combination becomes the default, unless the reader already picked. 0 = any. */
   CL.setMaxLegsDefault = function (n, mixed, poolAll) {
-    if (n != null && !S.maxLegsSet) S.maxLegs = n;
-    /* Types always default to Mixed; only the reader can switch to Any. */
-    if (!S.mixedSet) S.mixed = true;
+    /* v50 (user 2026-12-31): daily combo = highest-chance combo from any legs, any types, any number of legs. */
+    if (!S.maxLegsSet) S.maxLegs = 0;
+    if (!S.mixedSet) S.mixed = false;
     /* v29: the pool is fixed at confidence ≥60% (offline test); the backtest no longer switches it. */
     S.poolAll = false;
     renderMaxLegs();
