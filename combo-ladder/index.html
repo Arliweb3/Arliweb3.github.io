@@ -514,6 +514,15 @@
         .section { padding-block: 18px !important; }
       }
     </style>
+
+    <style id="x-v48">
+      /* v48: eyebrow dot inline with first line; gap under relaxed-view back button */
+      .hero__eyebrow { display: inline-flex; flex-wrap: nowrap; align-items: flex-start; gap: 10px;
+        padding: 10px 16px; line-height: 1.5; text-align: left; }
+      .hero__eyebrow::before { flex: none; margin-top: calc((1.5em - 8px) / 2); }
+      .x-back-row { margin: 4px 0 16px; }
+      #market-list .x-empty { margin-bottom: 16px; }
+    </style>
   </head>
   <body>
     <div class="page" id="top">
@@ -656,7 +665,7 @@
     <script src="hark.js?v=32"></script>
     <script src="ladder.js?v=34"></script>
     <script src="clmodel.js?v=32"></script>
-    <script src="markets.js?v=46"></script>
+    <script src="markets.js?v=47"></script>
     <script src="fsstats.js?v=35"></script>
     <script src="backtest.js?v=33"></script>
     <script id="x-fx">

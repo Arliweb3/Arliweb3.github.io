@@ -1093,7 +1093,7 @@
     if (S.relaxed) {
       var back = el("button", { type: "button", class: "x-btn", text: "Back to strict shortlist" });
       back.addEventListener("click", function () { S.relaxed = false; renderList(); });
-      box.append(el("div", { class: "x-row" }, back));
+      box.append(el("div", { class: "x-row x-back-row" }, back));
     }
     var note = [];
     if (waiting) note.push("Goals and spread markets are still loading for " + waiting + (waiting === 1 ? " match." : " matches."));
