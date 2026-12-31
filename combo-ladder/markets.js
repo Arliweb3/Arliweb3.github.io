@@ -1064,7 +1064,7 @@
     if (waiting) note.push("Goals and spread markets are still loading for " + waiting + (waiting === 1 ? " match." : " matches."));
     if (statsLoading) note.push("Stats are loading for " + statsLoading + (statsLoading === 1 ? " match" : " matches") + "; the shortlist may grow.");
     if (note.length) box.append(el("p", { class: "x-msg", text: note.join(" ") }));
-    if (!rows.length) { box.append(el("p", { class: "x-msg", text: !vis.length ? "No matches in this window and these leagues." : !priced ? "No prices found for this market in the selected window." : "No game passes the shortlist for this market right now." })); return; }
+    if (!rows.length) { box.append(el("p", { class: "x-msg", text: !vis.length ? "No matches in this window and these leagues." : !priced ? "No prices found for this market in the selected window." : (function () { var pr = vis.filter(function (m) { var a = 0; tab.types.forEach(function (t) { a += legsOf(m, t).length; }); return a > 0; }); var st = pr.filter(function (m) { return m.stats || m.statsState === "ok"; }).length; return (st < pr.length / 2) ? (st + " of " + pr.length + (pr.length === 1 ? " priced game has" : " priced games have") + " stats so far. Stats update daily at 10:00 Tehran time, so this list fills after that.") : "No game passes the shortlist for this market right now."; })() })); return; }
     var ol = el("ol", { class: "x-matches" });
     var nPin = rows.filter(function (r) { return r.combo; }).length;
     rows.forEach(function (r, i) {
