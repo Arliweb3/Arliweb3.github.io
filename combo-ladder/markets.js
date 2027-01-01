@@ -1197,7 +1197,9 @@
       var odds = 1 / p.prod;
       var ul = el("ul");
       p.legs.forEach(function (l) {
-        ul.append(el("li", null, el("span", { class: "x-legline" }, CL.pickNode(l), CL.matchNode(l.match, l.teams))));
+        var lt = p.date ? legTs(l.time) : null;
+        ul.append(el("li", { "data-leg": l.key || "" }, el("span", { class: "x-legline" }, CL.pickNode(l), CL.matchNode(l.match, l.teams)),
+          lt ? el("small", { class: "x-leg-st", style: "display:block;opacity:.75;margin-top:2px", text: fmtT(new Date(lt * 1000)) }) : null));
       });
       var use = el("button", { type: "button", class: "x-cta", text: "Use" });
       use.addEventListener("click", function () { CL.setSlip(p.legs.map(function (l) { return Object.assign({}, l); })); document.getElementById("slip").scrollIntoView({ behavior: "smooth", block: "start" }); });
@@ -1299,12 +1301,12 @@
       pastCombos().then(function (days) {
         var won = 0, lost = 0, lw = 0, ln = 0, marks = [], first = null;
         days.forEach(function (d) {
-          if (d.date >= today || !d.legs.length || d.legs.some(function (l) { return !l.code || !l.key || !l.teams; })) return;
+          if (d.date > today || !d.legs.length || d.legs.some(function (l) { return !l.code || !l.key || !l.teams; })) return;
           var res = d.legs.map(function (l) {
             var ts = legTs(l.time), r = ts == null ? null : fs.resultFor(l.code, l.teams.home.name, l.teams.away.name, ts);
             return r ? gradeLeg(l, r) : null;
           });
-          if (res.some(function (x) { return x === null; })) { marks.push({ d: d.date.slice(5), s: "p" }); return; }
+          if (res.some(function (x) { return x === null; })) { if (d.date < today) marks.push({ d: d.date.slice(5), s: "p" }); return; }
           res.forEach(function (x) { if (x) lw++; else ln++; });
           var ok = res.every(Boolean);
           if (ok) won++; else lost++;
@@ -1330,15 +1332,34 @@
       }).catch(function () { p.textContent = "Track record: history couldn't load right now."; });
     })();
   }
+  /* v52: today's legs get their kickoff time, then ✅/❌ and the score once results.json has the game. */
+  function gradeToday(j) {
+    var t0 = Date.now();
+    (function wait() {
+      var fs = CL.fs;
+      if (!fs || fs.state !== "ok" || !fs.resultFor) { if (Date.now() - t0 < 90e3 && (!fs || fs.state !== "err")) setTimeout(wait, 2000); return; }
+      j.legs.forEach(function (l) {
+        var li = document.querySelector('[data-leg="' + String(l.key || "").replace(/"/g, "") + '"] .x-leg-st');
+        if (!li || !l.teams) return;
+        var ts = legTs(l.time), r = ts == null ? null : fs.resultFor(l.code, l.teams.home.name, l.teams.away.name, ts);
+        if (!r) return;
+        var g = gradeLeg(l, r), sc = r.hf + "-" + r.af + (r.hh != null && r.ah != null ? " (HT " + r.hh + "-" + r.ah + ")" : "");
+        li.textContent = (g === true ? "✅ " : g === false ? "❌ " : "➖ ") + sc;
+        li.style.opacity = "1";
+      });
+    })();
+  }
   function loadDaily() {
     var msg = document.getElementById("suggest-msg"), out = document.getElementById("suggest-out");
     fetch("./combo.json?v=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       if (!j || j.date !== dayFmt.format(new Date()) || !j.legs || !j.legs.length) { msg.textContent = "Today's combo is built once a day at 10:00 Tehran time."; renderRecord(out); return; }
       var p = { date: j.date, legs: j.legs, prod: 1 / j.odds };
       CL.lastSuggest = p;
-      msg.textContent = "Built " + fmtT(new Date(j.built)) + " from the full stats. Same combo for everyone, fixed for the day.";
+      var bt = legTs(j.built);
+      msg.textContent = "Built " + (bt ? fmtT(new Date(bt * 1000)) : "today at 10:00 Tehran") + " from the full stats. Same combo for everyone, fixed for the day.";
       out.textContent = "";
       drawPicks([p]);
+      gradeToday(j);
       renderRecord(out);
       renderList();
     }).catch(function () { msg.textContent = "Today's combo couldn't load; refresh the page."; });
